@@ -226,14 +226,14 @@
 
 (() => {
   const uploadForm = document.getElementById("library-upload-form");
-  if (!uploadForm) return;
+  const searchForm = document.getElementById("stored-keyword-search-form");
+  if (!uploadForm && !searchForm) return;
   const fileInput = document.getElementById("library-file");
   const uploadButton = document.getElementById("library-upload-button");
   const uploadStatus = document.getElementById("library-upload-status");
   const listNode = document.getElementById("stored-file-list");
   const listStatus = document.getElementById("library-list-status");
   const refreshButton = document.getElementById("library-refresh");
-  const searchForm = document.getElementById("stored-keyword-search-form");
   const searchButton = document.getElementById("stored-keyword-search-button");
   const searchStatus = document.getElementById("stored-keyword-status");
   const output = document.getElementById("stored-keyword-output");
@@ -285,6 +285,7 @@
       const w=document.createElement("div"); w.className="error-box"; w.textContent=e.message; listNode.appendChild(w);
     }
   }
+  if (uploadForm) {
   uploadForm.addEventListener("submit", async event => {
     event.preventDefault(); const file=fileInput.files && fileInput.files[0]; if(!file) return;
     const ext=file.name.split(".").pop().toLowerCase();
@@ -299,7 +300,8 @@
     } catch(e){uploadStatus.textContent=e.message;alert(e.message);}
     finally{uploadButton.disabled=false;uploadButton.innerHTML='↑ TẢI FILE LÊN KHO <span class="button-arrow">→</span>';}
   });
-  refreshButton.addEventListener("click",loadFiles);
+  if (refreshButton) refreshButton.addEventListener("click",loadFiles);
+  }
   searchForm.addEventListener("submit",async event=>{
     event.preventDefault();
     const keywords={ss:document.getElementById("stored-keyword-ss").value.trim(),sss:document.getElementById("stored-keyword-sss").value.trim(),skin:document.getElementById("stored-keyword-skin").value.trim(),anime:document.getElementById("stored-keyword-anime").value.trim()};
@@ -319,5 +321,5 @@
     if(!matches.length)return;const blob=new Blob(["\uFEFF"+matches.join("\n")+"\n"],{type:"text/plain;charset=utf-8"});
     const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="lq-account-library-search.txt";a.click();URL.revokeObjectURL(url);
   });
-  loadFiles();
+  if (uploadForm) loadFiles();
 })();
