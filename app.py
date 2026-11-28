@@ -86,7 +86,6 @@ def filter_page():
 
 
 @app.get("/keyword-search")
-@admin_required
 def keyword_search_page():
     return render_template("keyword_search.html")
 
@@ -442,7 +441,6 @@ def filter_file():
 
 
 @app.post("/api/search-filter")
-@admin_required
 def search_filter():
     if not validate_csrf():
         return jsonify({"error": "Phiên làm việc hết hạn. Hãy tải lại trang."}), 400
