@@ -302,8 +302,8 @@
   refreshButton.addEventListener("click",loadFiles);
   searchForm.addEventListener("submit",async event=>{
     event.preventDefault();
-    const keywords={ss:document.getElementById("stored-keyword-ss").value.trim(),sss:document.getElementById("stored-keyword-sss").value.trim(),skin:document.getElementById("stored-keyword-skin").value.trim()};
-    if(!keywords.ss&&!keywords.sss&&!keywords.skin){searchStatus.textContent="Hãy nhập ít nhất một từ khóa.";return;}
+    const keywords={ss:document.getElementById("stored-keyword-ss").value.trim(),sss:document.getElementById("stored-keyword-sss").value.trim(),skin:document.getElementById("stored-keyword-skin").value.trim(),anime:document.getElementById("stored-keyword-anime").value.trim()};
+    if(!keywords.ss&&!keywords.sss&&!keywords.skin&&!keywords.anime){searchStatus.textContent="Hãy nhập ít nhất một từ khóa.";return;}
     searchButton.disabled=true;searchButton.textContent="ĐANG QUÉT TOÀN BỘ KHO...";searchStatus.textContent="Đang tìm trong tất cả file đã lưu...";
     const fd=new FormData();Object.entries(keywords).forEach(([k,v])=>fd.append(k,v));
     try{
