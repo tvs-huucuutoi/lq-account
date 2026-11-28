@@ -7,6 +7,7 @@
   <p class="hero-copy">File được lưu lâu dài trong Supabase Storage riêng tư. Bạn có thể tải lên một lần và quay lại tìm SS, SSS hoặc SKIN bất cứ lúc nào.</p>
 </section>
 
+{% if is_admin %}
 <section class="panel filter-panel standalone-filter-panel">
   <div class="panel-heading">
     <div><span class="step">01</span><h2>Tải file vào kho</h2></div>
@@ -29,9 +30,11 @@
   <div class="panel-foot"><span id="library-list-status">Đang kết nối kho file</span><span>SUPABASE STORAGE</span></div>
 </section>
 
+{% endif %}
+
 <section class="panel filter-panel standalone-filter-panel">
   <div class="panel-heading">
-    <div><span class="step">03</span><h2>Tìm theo nội dung</h2></div>
+    <div><span class="step">{% if is_admin %}03{% else %}01{% endif %}</span><h2>Tìm theo nội dung</h2></div>
     <span class="live-tag">ĐIỀU KIỆN OR</span>
   </div>
   <p class="filter-intro">Nhập từ khóa để quét toàn bộ file đã lưu trong kho chung. Không cần chọn file; chỉ cần khớp một trường SS, SSS, SKIN hoặc Anime là tài khoản được lấy.</p>
@@ -54,7 +57,7 @@
 </section>
 <section class="filter-help">
   <span class="muted-label">BẢO MẬT</span>
-  <p>Trang này yêu cầu đăng nhập admin. File được lưu trong bucket private của Supabase; không công khai URL tải file. Không đặt SUPABASE_SERVICE_ROLE_KEY trong mã nguồn hoặc gửi khóa này trong chat.</p>
+  <p>{% if is_admin %}Quản lý kho chỉ dành cho admin. Tính năng tìm kiếm nội dung được mở công khai; kết quả trả về tài khoản khớp từ kho chung. File gốc vẫn nằm trong bucket private của Supabase.{% else %}Bạn có thể tìm kiếm công khai trong toàn bộ kho chung mà không cần đăng nhập. Kết quả sẽ trả về các cặp tài khoản khớp từ khóa.{% endif %} Không đặt SUPABASE_SERVICE_ROLE_KEY trong mã nguồn hoặc gửi khóa này trong chat.</p>
 </section>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 {% endblock %}
