@@ -518,7 +518,7 @@ def search_filter():
 
         def is_account_start(line):
             candidate = line.strip().lstrip("\ufeff")
-            if re.match(r"(?i)^(?:result|final)\\s*=\\s*[^:\\s|]+:[^\\s|]+", candidate):
+            if re.match(r"(?i)^(?:result|final)\s*=\s*[^:\s|]+:[^\s|]+", candidate):
                 return True
             has_prefix = candidate.lower().startswith("in:")
             if has_prefix:
@@ -560,7 +560,7 @@ def search_filter():
             block = "\n".join(section)
             matched = False
             for label, needle in active.items():
-                pattern = r"(?:^|[|,\\s])" + re.escape(label) + r"\\s*:\\s*([^|\\r\\n,]+)"
+                pattern = r"(?:^|[|,\s])" + re.escape(label) + r"\s*:\s*([^|\r\n,]+)"
                 values = [m.group(1).strip().casefold() for m in re.finditer(pattern, block, re.IGNORECASE)]
                 if any(needle in value for value in values):
                     matched = True
@@ -569,7 +569,7 @@ def search_filter():
                 continue
 
             first = section[0].strip().lstrip("\ufeff")
-            marked = re.match(r"(?i)^(?:result|final)\\s*=\\s*([^:\\s|]+):([^\\s|]+)", first)
+            marked = re.match(r"(?i)^(?:result|final)\s*=\s*([^:\s|]+):([^\s|]+)", first)
             if marked:
                 username, password = marked.group(1), marked.group(2)
             else:
