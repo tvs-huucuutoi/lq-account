@@ -447,38 +447,6 @@ def search_filter():
     if not validate_csrf():
         return jsonify({"error": "Phiên làm việc hết hạn. Hãy tải lại trang."}), 400
 
-    uploaded = request.files.get("file")
-    if not uploaded or not uploaded.filename:
-        return jsonify({"error": "Vui lòng chọn file TXT hoặc DOCX."}), 400
-
-    filename = secure_filename(uploaded.filename) or "uploaded-file"
-    extension = os.path.splitext(filename)[1].lower()
-    if extension not in {".txt", ".docx"}:
-        return jsonify({"error": "Chỉ hỗ trợ file .txt và .docx."}), 400
-
-    raw = uploaded.read(10 * 1024 * 1024 + 1)
-    if len(raw) > 10 * 1024 * 1024:
-        return jsonify({"error": "File vượt quá giới hạn 10 MB."}), 413
-
-    try:
-        if extension == ".txt":
-            try:
-                source_text = raw.decode("utf-8-sig")
-            except UnicodeDecodeError:
-                try:
-                    source_text = raw.decode("cp1258")
-                except UnicodeDecodeError:
-                    source_text = raw.decode("latin-1")
-        else:
-            document = Document(BytesIO(raw))
-            parts = [p.text for p in document.paragraphs if p.text.strip()]
-            for table in document.tables:
-                for row in table.rows:
-                    parts.append(" | ".join(cell.text for cell in row.cells))
-            source_text = "\n".join(parts)
-    except Exception:
-        return jsonify({"error": "Không thể đọc nội dung file TXT/DOCX."}), 400
-
     keywords = {
         "SS": (request.form.get("ss") or "").strip(),
         "SSS": (request.form.get("sss") or "").strip(),
@@ -488,105 +456,140 @@ def search_filter():
     if not active:
         return jsonify({"error": "Hãy nhập ít nhất một từ khóa SS, SSS hoặc SKIN."}), 400
 
-    # Split the document into account sections. "In:" is the common export
-    # prefix; plain account|password rows are also accepted as section starts.
-    sections = []
-    current = []
-
-    def is_account_start(line):
-        candidate = line.strip().lstrip("\ufeff")
-        # These export formats explicitly mark the beginning of each record.
-        if re.match(r"(?i)^(?:result|final)\s*=\s*[^:\s|]+:[^\s|]+", candidate):
-            return True
-
-        has_export_prefix = candidate.lower().startswith("in:")
-        if has_export_prefix:
-            candidate = candidate[3:].strip()
-
-        fields = candidate.split("|", 2)
-        if len(fields) < 2:
-            return False
-        user = fields[0].strip()
-        password = fields[1].strip()
-
-        labels = {"NAME", "RANK", "LEVEL", "TƯỚNG", "TUONG", "SKIN", "QH",
-                  "SS", "SSS", "ANIME", "OTHER", "EMAIL", "SDT", "SĐT",
-                  "IN", "RESULT", "FINAL", "AUTHEN", "CCCD", "CMND"}
-        if not user or not password:
-            return False
-
-        # An explicit "In:" prefix identifies an exported account record.
-        # Trust its first two fields even if the account ID/password uses
-        # uppercase, spaces, or punctuation.
-        if has_export_prefix:
-            return True
-
-        # For unlabelled rows, use conservative checks to avoid treating
-        # descriptive metadata such as "Trang|Acc Full" as credentials.
-        valid_user = (
-            len(user) >= 3
-            and all(ch.isalnum() or ch in "._-@+" for ch in user)
-            and (
-                user.islower()
-                or (any(ch.isdigit() for ch in user) and (not user.isdigit() or len(user) >= 8))
-                or any(ch in "._-@+" for ch in user)
-            )
+    # Quét tất cả file TXT/DOCX trong thư mục uploads của bucket private.
+    try:
+        _, _, bucket = supabase_config()
+        payload = json.dumps({
+            "prefix": "uploads", "limit": 1000, "offset": 0,
+            "sortBy": {"column": "created_at", "order": "desc"}
+        }).encode()
+        raw_list = supabase_request(
+            "POST",
+            "/storage/v1/object/list/" + urllib.parse.quote(bucket, safe=""),
+            payload
         )
-        valid_password = (
-            not password.endswith(":")
-            and password.split(":", 1)[0].upper() not in labels
-        )
-        return valid_user and valid_password
-
-    for raw_line in source_text.splitlines():
-        line = raw_line.strip().lstrip("\ufeff")
-        if not line:
-            continue
-        if is_account_start(line):
-            if current:
-                sections.append(current)
-            current = [line]
-        elif current:
-            current.append(line)
-    if current:
-        sections.append(current)
+        objects = json.loads(raw_list.decode("utf-8"))
+    except Exception as exc:
+        return jsonify({"error": "Không thể đọc kho file: " + str(exc)}), 503
 
     results = []
-    for section in sections:
-        block = "\n".join(section)
-        found_labels = {}
-        for label in active:
-            # Match a complete metadata label (SS does not match SSS).
-            pattern = rf"(?i)(?:^|[|,\s]){label}\s*:\s*([^|\r\n,]+)"
-            values = [m.group(1).strip().casefold() for m in re.finditer(pattern, block)]
-            found_labels[label] = any(active[label] in value for value in values)
+    scanned_files = 0
+    skipped_files = []
+    labels = {"NAME", "RANK", "LEVEL", "TƯỚNG", "TUONG", "SKIN", "QH",
+              "SS", "SSS", "ANIME", "OTHER", "EMAIL", "SDT", "SĐT",
+              "IN", "RESULT", "FINAL", "AUTHEN", "CCCD", "CMND"}
 
-        # OR logic: one matching entered field is enough.
-        if not any(found_labels.values()):
+    for item in objects if isinstance(objects, list) else []:
+        object_name = item.get("name", "")
+        if not object_name or object_name in (".", ".."):
+            continue
+        metadata = item.get("metadata") or {}
+        filename = metadata.get("originalName") or object_name.split("_", 1)[-1]
+        extension = os.path.splitext(filename)[1].lower()
+        if extension not in {".txt", ".docx"}:
+            continue
+        try:
+            raw = supabase_request("GET", storage_object_url("uploads/" + object_name))
+            if len(raw) > 25 * 1024 * 1024:
+                skipped_files.append(filename + " (vượt 25 MB)")
+                continue
+            if extension == ".txt":
+                try:
+                    source_text = raw.decode("utf-8-sig")
+                except UnicodeDecodeError:
+                    try:
+                        source_text = raw.decode("cp1258")
+                    except UnicodeDecodeError:
+                        source_text = raw.decode("latin-1")
+            else:
+                document = Document(BytesIO(raw))
+                parts = [p.text for p in document.paragraphs if p.text.strip()]
+                for table in document.tables:
+                    for row in table.rows:
+                        parts.append(" | ".join(cell.text for cell in row.cells))
+                source_text = "\n".join(parts)
+        except Exception:
+            skipped_files.append(filename)
             continue
 
-        first = section[0].strip().lstrip("\ufeff")
-        # result = user:pass and FINAL = user:pass formats
-        marked = re.match(r"(?i)^(?:result|final)\s*=\s*([^:\s|]+):([^\s|]+)", first)
-        if marked:
-            username, password = marked.group(1), marked.group(2)
-        else:
-            if first.lower().startswith("in:"):
-                first = first[3:].strip()
-            fields = first.split("|", 2)
+        scanned_files += 1
+        sections = []
+        current = []
+
+        def is_account_start(line):
+            candidate = line.strip().lstrip("\ufeff")
+            if re.match(r"(?i)^(?:result|final)\\s*=\\s*[^:\\s|]+:[^\\s|]+", candidate):
+                return True
+            has_prefix = candidate.lower().startswith("in:")
+            if has_prefix:
+                candidate = candidate[3:].strip()
+            fields = candidate.split("|", 2)
             if len(fields) < 2:
+                return False
+            user, password = fields[0].strip(), fields[1].strip()
+            if not user or not password:
+                return False
+            if has_prefix:
+                return True
+            valid_user = (
+                len(user) >= 3
+                and all(ch.isalnum() or ch in "._-@+" for ch in user)
+                and (
+                    user.islower()
+                    or (any(ch.isdigit() for ch in user) and (not user.isdigit() or len(user) >= 8))
+                    or any(ch in "._-@+" for ch in user)
+                )
+            )
+            valid_password = not password.endswith(":") and password.split(":", 1)[0].upper() not in labels
+            return valid_user and valid_password
+
+        for raw_line in source_text.splitlines():
+            line = raw_line.strip().lstrip("\ufeff")
+            if not line:
                 continue
-            username, password = fields[0], fields[1]
-        pair = username.strip() + "|" + password.strip()
-        if pair not in results:
-            results.append(pair)
+            if is_account_start(line):
+                if current:
+                    sections.append(current)
+                current = [line]
+            elif current:
+                current.append(line)
+        if current:
+            sections.append(current)
+
+        for section in sections:
+            block = "\n".join(section)
+            matched = False
+            for label, needle in active.items():
+                pattern = r"(?:^|[|,\\s])" + re.escape(label) + r"\\s*:\\s*([^|\\r\\n,]+)"
+                values = [m.group(1).strip().casefold() for m in re.finditer(pattern, block, re.IGNORECASE)]
+                if any(needle in value for value in values):
+                    matched = True
+                    break
+            if not matched:
+                continue
+
+            first = section[0].strip().lstrip("\ufeff")
+            marked = re.match(r"(?i)^(?:result|final)\\s*=\\s*([^:\\s|]+):([^\\s|]+)", first)
+            if marked:
+                username, password = marked.group(1), marked.group(2)
+            else:
+                if first.lower().startswith("in:"):
+                    first = first[3:].strip()
+                fields = first.split("|", 2)
+                if len(fields) < 2:
+                    continue
+                username, password = fields[0], fields[1]
+            pair = username.strip() + "|" + password.strip()
+            if pair not in results:
+                results.append(pair)
 
     return jsonify({
-        "filename": filename,
         "results": results,
         "count": len(results),
         "keywords": keywords,
-        "match_mode": "OR"
+        "match_mode": "OR",
+        "scanned_files": scanned_files,
+        "skipped_files": skipped_files
     })
 
 
