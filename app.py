@@ -543,7 +543,7 @@ def search_filter():
             # "18-03-2022|SS : ..." là metadata của tài khoản trước,
             # không phải một tài khoản mới.
             date_like_user = bool(re.fullmatch(
-                r"(?:\\d{1,2}[-/.]\\d{1,2}(?:[-/.]\\d{2,4})?|\\d{1,2}[-/.]\\d{4}|\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2})",
+                r"(?:\d{1,2}[-/.]\d{1,2}(?:[-/.]\d{2,4})?|\d{1,2}[-/.]\d{4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})",
                 user
             ))
             valid_user = (
