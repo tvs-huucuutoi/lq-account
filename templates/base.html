@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
-  <title>{% block title %}LQ Account Tool{% endblock %}</title>
+  <title>{% block title %}TOOL VỚ VẨN{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -12,11 +12,11 @@
   <header class="topbar">
     <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">LQ</span><span>LQ <b>ACCOUNT TOOL</b><small>DATA GENERATOR</small></span></a>
     <nav>
-      <a href="{{ url_for('index') }}">Trang chủ</a>
-      <a href="{{ url_for('filter_page') }}">Lọc file</a>
-      <a href="{{ url_for('keyword_search_page') }}">Tìm theo nội dung</a>
+      <a href="{{ url_for('index') }}">Sinh ngẫu nhiên</a>
+      <a href="{{ url_for('filter_page') }}">Lọc</a>
+      <a href="{{ url_for('keyword_search_page') }}">Tìm acc</a>
       {% if is_admin %}
-        <a href="{{ url_for('admin') }}">Quản trị</a>
+        <a href="{{ url_for('admin') }}">Đăng nhập</a>
         <form method="post" action="{{ url_for('logout') }}" class="inline-form">
           <input type="hidden" name="_csrf" value="{{ csrf_token }}">
           <button class="nav-button" type="submit">Đăng xuất</button>
@@ -27,6 +27,6 @@
     </nav>
   </header>
   <main class="page">{% block content %}{% endblock %}</main>
-  <footer> LQ ACCOUNT TOOL <span>•</span> Chỉ tạo dữ liệu ngẫu nhiên phục vụ kiểm thử </footer>
+  <footer> TOOL VỚ VẨN  <span>•</span> zl0987654321 </footer>
 </body>
 </html>
