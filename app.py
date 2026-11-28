@@ -539,8 +539,16 @@ def search_filter():
                 return False
             if has_prefix:
                 return True
+            # Các dòng ngày tháng như "10-2018|ĐỔI PASSWORD..." hoặc
+            # "18-03-2022|SS : ..." là metadata của tài khoản trước,
+            # không phải một tài khoản mới.
+            date_like_user = bool(re.fullmatch(
+                r"(?:\\d{1,2}[-/.]\\d{1,2}(?:[-/.]\\d{2,4})?|\\d{1,2}[-/.]\\d{4}|\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2})",
+                user
+            ))
             valid_user = (
-                len(user) >= 3
+                not date_like_user
+                and len(user) >= 3
                 and all(ch.isalnum() or ch in "._-@+" for ch in user)
                 and (
                     user.islower()
@@ -548,7 +556,12 @@ def search_filter():
                     or any(ch in "._-@+" for ch in user)
                 )
             )
-            valid_password = not password.endswith(":") and password.split(":", 1)[0].upper() not in labels
+            password_label = password.split(":", 1)[0].strip().upper()
+            valid_password = (
+                not password.endswith(":")
+                and password_label not in labels
+                and not password_label.startswith(("ĐỔI PASSWORD", "DOI PASSWORD", "ĐỔI EMAIL", "DOI EMAIL"))
+            )
             return valid_user and valid_password
 
         for raw_line in source_text.splitlines():
