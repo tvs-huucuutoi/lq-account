@@ -459,16 +459,25 @@ def search_filter():
     # Quét tất cả file TXT/DOCX trong thư mục uploads của bucket private.
     try:
         _, _, bucket = supabase_config()
-        payload = json.dumps({
-            "prefix": "uploads", "limit": 1000, "offset": 0,
-            "sortBy": {"column": "created_at", "order": "desc"}
-        }).encode()
-        raw_list = supabase_request(
-            "POST",
-            "/storage/v1/object/list/" + urllib.parse.quote(bucket, safe=""),
-            payload
-        )
-        objects = json.loads(raw_list.decode("utf-8"))
+        objects = []
+        offset = 0
+        while True:
+            payload = json.dumps({
+                "prefix": "uploads", "limit": 1000, "offset": offset,
+                "sortBy": {"column": "created_at", "order": "desc"}
+            }).encode()
+            raw_list = supabase_request(
+                "POST",
+                "/storage/v1/object/list/" + urllib.parse.quote(bucket, safe=""),
+                payload
+            )
+            page = json.loads(raw_list.decode("utf-8"))
+            if not isinstance(page, list) or not page:
+                break
+            objects.extend(page)
+            if len(page) < 1000:
+                break
+            offset += len(page)
     except Exception as exc:
         return jsonify({"error": "Không thể đọc kho file: " + str(exc)}), 503
 
