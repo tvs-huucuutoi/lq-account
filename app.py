@@ -451,10 +451,11 @@ def search_filter():
         "SS": (request.form.get("ss") or "").strip(),
         "SSS": (request.form.get("sss") or "").strip(),
         "SKIN": (request.form.get("skin") or "").strip(),
+        "ANIME": (request.form.get("anime") or "").strip(),
     }
     active = {label: value.casefold() for label, value in keywords.items() if value}
     if not active:
-        return jsonify({"error": "Hãy nhập ít nhất một từ khóa SS, SSS hoặc SKIN."}), 400
+        return jsonify({"error": "Hãy nhập ít nhất một từ khóa SS, SSS, SKIN hoặc Anime."}), 400
 
     # Quét tất cả file TXT/DOCX trong thư mục uploads của bucket private.
     try:
