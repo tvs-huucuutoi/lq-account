@@ -15,7 +15,7 @@
       <a href="{{ url_for('index') }}">Sinh ngẫu nhiên</a>
       <a href="{{ url_for('filter_page') }}">Lọc</a>
       <a href="{{ url_for('keyword_search_page') }}">Tìm acc</a>
-      <a href="https://github.com/puarudz/CheckLoginGarena/blob/master/api.php" target="_blank" rel="noopener noreferrer">Check Login Garena</a>
+      <a href="{{ url_for('garena_check_page') }}">Check UID Liên Quân</a>
       {% if is_admin %}
         <a href="{{ url_for('admin') }}">Đăng nhập</a>
         <form method="post" action="{{ url_for('logout') }}" class="inline-form">
