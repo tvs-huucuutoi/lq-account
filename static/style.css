@@ -80,3 +80,12 @@ footer{border-top:1px solid #ffffff10;text-align:center;padding:20px;color:#5967
 .danger-action{border-color:#75404a;background:#351e2b;color:#ffadb7}
 .stored-file-select{margin-bottom:12px}
 @media(max-width:600px){.stored-file-row{align-items:flex-start}.stored-file-info strong{max-width:230px}}
+
+
+.garena-check-panel,.garena-result-panel{padding:24px;margin:18px 0}
+.garena-check-panel form{max-width:560px}
+.garena-check-panel .primary-button{margin-top:15px}
+.garena-profile-status{margin-top:18px;padding:12px 14px;border:1px solid #2b3d59;background:#0c1526;border-radius:9px;color:#9eb0ca;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.garena-result-panel pre{max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#0a1221;border:1px solid #25334a;border-radius:10px;padding:16px;color:#a8c4ff;font:12px/1.8 ui-monospace,monospace}
+.garena-note{margin-top:18px}
+@media(max-width:760px){.garena-check-panel,.garena-result-panel{padding:18px}}
