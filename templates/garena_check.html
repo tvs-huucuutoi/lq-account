@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Check UID Liên Quân{% endblock %}
+{% block content %}
+<section class="hero compact-hero">
+  <div class="eyebrow"><span class="pulse"></span> GARENA PROFILE <span class="eyebrow-sep">/</span> PUBLIC UID LOOKUP</div>
+  <h1>Tra cứu <span>UID Liên Quân.</span></h1>
+  <p class="hero-copy">Nhập UID nhân vật để truy vấn dữ liệu hồ sơ công khai từ nguồn gameprofile. Không cần tài khoản hoặc mật khẩu Garena.</p>
+</section>
+
+<section class="panel garena-check-panel">
+  <div class="panel-heading">
+    <div><span class="step">01</span><h2>Thông tin tra cứu</h2></div>
+    <span class="live-tag">UID ONLY</span>
+  </div>
+  <form id="garena-profile-form">
+    <label class="field-label" for="garena-uid">UID nhân vật Liên Quân</label>
+    <input class="text-input" id="garena-uid" name="uid" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Nhập UID, ví dụ 123456789" required>
+    <button class="primary-button" id="garena-profile-button" type="submit">⌕ TRA CỨU UID <span class="button-arrow">→</span></button>
+    <p class="hint">Chỉ hỗ trợ máy chủ Việt Nam (region: vn).</p>
+  </form>
+  <div id="garena-profile-status" class="garena-profile-status" aria-live="polite">Đang chờ UID để tra cứu.</div>
+</section>
+
+<section class="panel garena-result-panel hidden" id="garena-profile-result">
+  <div class="panel-heading"><div><span class="step">02</span><h2>Dữ liệu hồ sơ công khai</h2></div><span class="result-count" id="garena-profile-uid"></span></div>
+  <pre id="garena-profile-json"></pre>
+  <p class="hint">Dữ liệu hiển thị theo phản hồi của nguồn tra cứu; có thể thiếu tên hoặc rank nếu máy chủ không cung cấp trường đó.</p>
+</section>
+
+<section class="filter-help garena-note">
+  <b>Lưu ý</b>
+  <p>Đây là nguồn API cộng đồng/không chính thức, không phải API được Garena công bố. Trang này chỉ tra cứu hồ sơ theo UID; không kiểm tra trạng thái khóa tài khoản. Nếu nguồn không phản hồi hoặc thay đổi, kết quả có thể không hiển thị.</p>
+</section>
+<script>
+(() => {
+  const form = document.getElementById("garena-profile-form");
+  if (!form) return;
+  const input = document.getElementById("garena-uid");
+  const button = document.getElementById("garena-profile-button");
+  const status = document.getElementById("garena-profile-status");
+  const result = document.getElementById("garena-profile-result");
+  const output = document.getElementById("garena-profile-json");
+  const uidLabel = document.getElementById("garena-profile-uid");
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const uid = input.value.trim();
+    if (!/^\d{4,20}$/.test(uid)) {
+      status.textContent = "UID phải gồm 4–20 chữ số.";
+      return;
+    }
+    button.disabled = true;
+    button.innerHTML = '<span class="spinner"></span> ĐANG TRA CỨU...';
+    status.textContent = "Đang kết nối nguồn hồ sơ công khai...";
+    result.classList.add("hidden");
+    try {
+      const csrfResponse = await fetch("/api/csrf");
+      const csrfData = await csrfResponse.json();
+      if (!csrfResponse.ok || !csrfData.csrf_token) throw new Error("Không lấy được mã bảo mật. Hãy tải lại trang.");
+      const response = await fetch("/api/garena-profile", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-CSRF-Token": csrfData.csrf_token},
+        body: JSON.stringify({uid})
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Tra cứu thất bại.");
+      uidLabel.textContent = "UID " + data.uid;
+      output.textContent = JSON.stringify(data.profile, null, 2);
+      result.classList.remove("hidden");
+      status.textContent = "Đã nhận dữ liệu hồ sơ.";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+      button.innerHTML = '⌕ TRA CỨU UID <span class="button-arrow">→</span>';
+    }
+  });
+})();
+</script>
+{% endblock %}
