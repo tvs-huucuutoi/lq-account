@@ -625,6 +625,49 @@ def filter_history():
     return jsonify({"history": [dict(row) for row in rows]})
 
 
+
+
+@app.get("/garena-check")
+def garena_check_page():
+    return render_template("garena_check.html")
+
+
+@app.post("/api/garena-profile")
+def garena_profile():
+    if not validate_csrf():
+        return jsonify({"error": "Phiên làm việc hết hạn. Hãy tải lại trang."}), 400
+
+    data = request.get_json(silent=True) or {}
+    uid = str(data.get("uid", "")).strip()
+    if not re.fullmatch(r"\d{4,20}", uid):
+        return jsonify({"error": "UID phải gồm 4–20 chữ số."}), 400
+
+    endpoint = "https://gameprofile.garenanow.com/api/game_profile/?" + urllib.parse.urlencode({
+        "uid": uid, "region": "vn"
+    })
+    req = urllib.request.Request(endpoint, headers={
+        "User-Agent": "Mozilla/5.0 LQAccountTool/1.0",
+        "Accept": "application/json"
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=12) as response:
+            raw = response.read(1024 * 1024 + 1)
+        if len(raw) > 1024 * 1024:
+            return jsonify({"error": "Dữ liệu hồ sơ trả về quá lớn."}), 502
+        profile = json.loads(raw.decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        return jsonify({"error": "Nguồn hồ sơ Garena trả HTTP " + str(exc.code) + "."}), 502
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        return jsonify({"error": "Không truy cập hoặc đọc được nguồn hồ sơ công khai: " + str(exc)}), 502
+    except Exception:
+        return jsonify({"error": "Không thể tra cứu hồ sơ lúc này."}), 502
+
+    if not isinstance(profile, (dict, list)) or not profile:
+        return jsonify({"error": "Nguồn dữ liệu không tìm thấy hồ sơ cho UID này."}), 404
+
+    return jsonify({"uid": uid, "profile": profile})
+
+
 @app.get("/health")
 def health():
     return jsonify({"status": "ok"})
