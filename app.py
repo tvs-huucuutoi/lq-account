@@ -581,7 +581,7 @@ def search_filter():
             block = "\n".join(section)
             matched = False
             for label, needle in active.items():
-                pattern = r"(?:^|[|,\s])" + re.escape(label) + r"\s*:\s*([^|\r\n,]+)"
+                pattern = r"(?:^|[|,\s])" + re.escape(label) + r"\s*:\s*([^|\r\n]+)"
                 values = [m.group(1).strip().casefold() for m in re.finditer(pattern, block, re.IGNORECASE)]
                 if any(needle in value for value in values):
                     matched = True
