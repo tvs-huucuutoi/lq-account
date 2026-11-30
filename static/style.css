@@ -106,3 +106,16 @@ footer{border-top:1px solid #ffffff10;text-align:center;padding:20px;color:#5967
 .admin-account-row{padding:11px 13px;border:1px solid #263750;background:#0b1424;border-radius:8px;color:#bcd0f2;font:12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;user-select:text}
 .admin-account-empty{padding:28px;text-align:center;color:#8292ab;font-size:12px}
 @media(max-width:600px){.library-stats-grid{grid-template-columns:1fr 1fr}.library-stat-card{padding:15px;min-height:145px}.library-stat-card strong{font-size:26px}.admin-account-toolbar{flex-wrap:wrap}.admin-account-toolbar .text-input{flex-basis:100%}}
+
+
+/* Two-column admin account and skin list */
+.admin-account-list{max-height:68vh;overflow:auto;border:1px solid #263750;border-radius:10px;background:#0b1424}
+.admin-account-table{width:100%;min-width:560px;border-collapse:separate;border-spacing:0;text-align:left}
+.admin-account-table thead{position:sticky;top:0;z-index:1;background:#17243a}
+.admin-account-table th{padding:13px 15px;color:#8faeff;font-size:10px;letter-spacing:.1em;border-bottom:1px solid #344765}
+.admin-account-table th:first-child{width:43%}
+.admin-account-table td{padding:13px 15px;vertical-align:top;border-bottom:1px solid #202f47;color:#b9c9e4;font-size:12px;line-height:1.7}
+.admin-account-table tr:last-child td{border-bottom:0}
+.admin-account-table .account-pair-cell{font-family:ui-monospace,monospace;color:#c9d9f8;overflow-wrap:anywhere}
+.admin-account-table .account-skin-cell{color:#a9c6df;overflow-wrap:anywhere;white-space:normal}
+.admin-account-table tbody tr:hover{background:#14223a}
