@@ -553,8 +553,11 @@ def library_account_records():
         payload = " ".join(groups) if groups else re.sub(r"^\s*\d+\s*", "", field_value)
         payload = re.sub(r"(?i)\b(?:NONE|NULL|N/?A|KHÔNG\s+CÓ|KHONG\s+CO)\b", "", payload)
         payload = re.sub(r"(?m)^\s*\d+\s*$", "", payload)
+        # Newlines may be visual wrapping inside one skin name; flatten them
+        # before splitting only on explicit list separators.
+        payload = re.sub(r"\s+", " ", payload).strip()
         names = []
-        for raw_name in re.split(r"[,;\n]+", payload):
+        for raw_name in re.split(r"[,;]+", payload):
             name = re.sub(r"\s+", " ", raw_name).strip(" \t[]")
             normalized = re.sub(r"[^A-Z0-9]+", " ", name.upper()).strip()
             if not name or normalized in {"0", "NO", "NONE", "NULL", "NA", "N A"}:
