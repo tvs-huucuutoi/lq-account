@@ -581,7 +581,7 @@ def library_account_records():
                 for value in values:
                     # Remove a leading skin count (e.g. "7 [...]") but retain
                     # every bracket group and any names written outside brackets.
-                    payload = re.sub(r"^\s*\d+\s*(?=\[)", "", value).strip()
+                    payload = re.sub(r"^\s*\d+\s*", "", value).strip()
                     payload = payload.replace("[", "").replace("]", "")
                     payload = re.sub(r"^\s*\d+\s*$", "", payload).strip()
                     for name in payload.split(","):
