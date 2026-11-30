@@ -485,49 +485,78 @@ def library_account_records():
         if candidate.lower().startswith("in:"):
             candidate = candidate[3:].strip()
 
+        # Only accept a real first credential pair. Metadata/date rows must not
+        # be mistaken for accounts just because they contain ":" or "|".
         first = candidate.split("|", 1)[0].strip()
         if ":" in first:
             username, password = first.split(":", 1)
+            delimiter = ":"
         else:
             fields = candidate.split("|", 2)
             if len(fields) < 2:
                 return None
             username, password = fields[0], fields[1]
+            delimiter = "|"
 
         username, password = username.strip(), password.strip()
         date_like = bool(re.fullmatch(
             r"(?:\d{1,2}[-/.]\d{1,2}(?:[-/.]\d{2,4})?|\d{1,2}[-/.]\d{4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})",
             username
         ))
-        password_label = password.split(":", 1)[0].strip().upper()
-        # Reject metadata/date rows that can look like username|password,
-        # e.g. "2022|ĐỔI SDT GẦN NHẤT : ...".
         year_like = bool(re.fullmatch(r"(?:19|20)\d{2}", username))
-        metadata_prefixes = (
-            "ĐỔI ", "DOI ", "ĐỔI SDT", "DOI SDT", "ĐỔI SĐT", "DOI SDT",
-            "ĐỔI PASSWORD", "DOI PASSWORD", "ĐỔI EMAIL", "DOI EMAIL",
-            "ĐỔI THÔNG TIN", "DOI THONG TIN", "SDT GẦN NHẤT",
-            "SĐT GẦN NHẤT", "THỜI GIAN", "NGÀY", "DATE"
+        metadata_labels = {
+            "NAME", "RANK", "LEVEL", "TƯỚNG", "TUONG", "SKIN", "QH",
+            "HERO", "BAN", "EMAIL", "SDT", "SĐT", "CMND", "CCCD",
+            "AUTHEN", "FB", "SS", "SSS", "ANIME", "OTHER", "IN",
+            "RESULT", "FINAL", "REGION", "LOGIN", "ĐỔI PASSWORD",
+            "DOI PASSWORD", "ĐỔI EMAIL", "DOI EMAIL", "ĐỔI SDT",
+            "DOI SDT", "ĐỔI SĐT", "DOI SDT", "ĐỔI THÔNG TIN",
+            "DOI THONG TIN"
+        }
+        password_head = re.split(r"[\s:：]", password, maxsplit=1)[0].strip().upper()
+        metadata_starts = (
+            "ĐỔI ", "DOI ", "THỜI GIAN", "THOI GIAN", "NGÀY", "NGAY",
+            "DATE", "SĐT", "SDT", "EMAIL", "ĐỔI", "DOI"
         )
+        placeholders = {"", "0", "NO", "NONE", "NULL", "N/A", "NA"}
         valid_username = (
-            len(username) >= 3
-            and not date_like
-            and not year_like
+            3 <= len(username) <= 128
+            and not date_like and not year_like
+            and username.upper() not in placeholders
+            and not username.upper().startswith(("ĐỔI ", "DOI "))
             and all(ch.isalnum() or ch in "._-@+" for ch in username)
-            and (any(ch.islower() for ch in username)
-                 or any(ch.isdigit() for ch in username)
-                 or any(ch in "._-@+" for ch in username))
+            and any(ch.isalnum() for ch in username)
         )
         valid_password = (
-            bool(password)
+            1 <= len(password) <= 256
+            and password.upper() not in placeholders
             and not password.endswith(":")
-            and password_label not in metadata_labels
-            and not password_label.startswith(metadata_prefixes)
+            and password_head not in metadata_labels
+            and not password.upper().startswith(metadata_starts)
+            and not re.match(r"^(?:GẦN NHẤT|GAN NHAT)\b", password, re.I)
         )
         if not valid_username or not valid_password:
             return None
         return username, password
 
+    def clean_skin_names(field_value):
+        # Keep all bracket groups (including names spanning line breaks).
+        groups = re.findall(r"\[([^\]]*)\]", field_value, flags=re.S)
+        payload = " ".join(groups) if groups else re.sub(r"^\s*\d+\s*", "", field_value)
+        payload = re.sub(r"(?i)\bNO\s*(?:SSS?|ANIME|SKIN(?:S)?)?\b", "", payload)
+        payload = re.sub(r"(?i)\b(?:NONE|NULL|N/?A|KHÔNG\s+CÓ|KHONG\s+CO)\b", "", payload)
+        payload = re.sub(r"(?m)^\s*\d+\s*$", "", payload)
+        names = []
+        for raw_name in re.split(r"[,;\n]+", payload):
+            name = re.sub(r"\s+", " ", raw_name).strip(" \t[]")
+            normalized = re.sub(r"[^A-Z0-9]+", " ", name.upper()).strip()
+            if not name or normalized in {"0", "NO", "NONE", "NULL", "NA", "N A"}:
+                continue
+            if normalized.startswith(("NO SS", "NO ANIME", "NO SKIN")):
+                continue
+            if name not in names:
+                names.append(name)
+        return names
     for item in objects:
         object_name = item.get("name", "")
         if not object_name or object_name in (".", ".."):
@@ -584,32 +613,21 @@ def library_account_records():
             username, password = parsed
             block = "\n".join(section)
             skin_fields = {}
+            # Capture the complete field, including wrapped/multiline skin names,
+            # until the next recognized metadata field or the end of the record.
             for label in ("SS", "SSS", "ANIME"):
-                pattern = r"(?:^|[|,\s])" + label + r"\s*:\s*([^|\r\n]+)"
-                values = [m.group(1).strip() for m in re.finditer(pattern, block, re.IGNORECASE)]
+                field_pattern = (
+                    r"(?:^|[|,\s])" + label +
+                    r"\s*:\s*(.*?)"
+                    r"(?=(?:\s*\|\s*[A-ZÀ-ỸĐ][A-ZÀ-ỸĐ0-9 _-]*\s*:)|$)"
+                )
+                values = [
+                    match.group(1).strip()
+                    for match in re.finditer(field_pattern, block, re.IGNORECASE | re.DOTALL)
+                ]
                 skin_names = []
                 for value in values:
-                    # Remove a leading skin count (e.g. "7 [...]") but retain
-                    # every bracket group and any names written outside brackets.
-                    payload = re.sub(r"^\s*\d+\s*", "", value).strip()
-                    payload = payload.replace("[", "").replace("]", "")
-                    payload = re.sub(r"^\s*\d+\s*$", "", payload).strip()
-                    for name in payload.split(","):
-                        name = re.sub(r"\s+", " ", name).strip(" \t[]")
-                        normalized = re.sub(r"[^A-Z0-9]+", " ", name.upper()).strip()
-                        placeholders = {
-                            "", "0", "NO", "NO ANIME", "NO SKIN", "NO SKINS",
-                            "NONE", "NULL", "N A", "NA", "NOT HAVE",
-                            "KHONG", "KHONG CO", "KHONG CO SKIN"
-                        }
-                        if (
-                            normalized in placeholders
-                            or normalized == "NO"
-                            or normalized.startswith("NO ")
-                            or normalized.startswith("NONE ")
-                            or re.fullmatch(r"0+(?:\s+0+)*", normalized)
-                        ):
-                            continue
+                    for name in clean_skin_names(value):
                         if name not in skin_names:
                             skin_names.append(name)
                 skin_fields[label] = skin_names
