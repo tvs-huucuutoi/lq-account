@@ -530,7 +530,10 @@ def library_account_records():
             "ĐỔI THÔNG TIN", "DOI THONG TIN",
             "VÔ GAME LẦN CUỐI", "VO GAME LAN CUOI",
             "NGÀY ĐĂNG KÝ", "NGAY DANG KY",
-            "ĐĂNG NHẬP LẦN CUỐI", "DANG NHAP LAN CUOI"
+            "ĐĂNG NHẬP LẦN CUỐI", "DANG NHAP LAN CUOI",
+            # Trailing fragments caused by wrapped metadata labels:
+            "CUỐI", "CUOI", "NHẤT", "NHAT", "TRẠNG", "TRANG",
+            "TÌNH TRẠNG", "TINH TRANG", "LẦN CUỐI", "LAN CUOI"
         }
         password_head = re.split(r"[\s:：]", password, maxsplit=1)[0].strip().upper()
         metadata_starts = (
