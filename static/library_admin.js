@@ -38,25 +38,54 @@
     }
   }
 
+  function skinText(skins) {
+    if (Array.isArray(skins)) return skins.join(", ");
+    if (!skins || typeof skins !== "object") return "";
+    return Object.entries(skins)
+      .filter(([, names]) => Array.isArray(names) && names.length)
+      .map(([label, names]) => label + ": " + names.join(", "))
+      .join(" | ");
+  }
+
   function renderAccounts() {
     if (!listNode) return;
     const needle = (filterInput?.value || "").trim().toLocaleLowerCase();
-    const visible = needle ? accountRows.filter(value => value.toLocaleLowerCase().includes(needle)) : accountRows;
+    const visible = needle ? accountRows.filter(row =>
+      row.account.toLocaleLowerCase().includes(needle) ||
+      skinText(row.skins).toLocaleLowerCase().includes(needle)
+    ) : accountRows;
     listNode.replaceChildren();
     if (!visible.length) {
       const empty = document.createElement("div");
       empty.className = "admin-account-empty";
-      empty.textContent = accountRows.length ? "Không có tài khoản khớp bộ lọc." : "Không tìm thấy tài khoản trong danh mục này.";
+      empty.textContent = accountRows.length ? "Không có kết quả khớp bộ lọc." : "Không tìm thấy tài khoản trong danh mục này.";
       listNode.appendChild(empty);
     } else {
-      const fragment = document.createDocumentFragment();
-      visible.forEach(value => {
-        const row = document.createElement("div");
-        row.className = "admin-account-row";
-        row.textContent = value;
-        fragment.appendChild(row);
+      const table = document.createElement("table");
+      table.className = "admin-account-table";
+      const thead = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      ["TÀI KHOẢN | MẬT KHẨU", "SKIN"].forEach(label => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        headRow.appendChild(th);
       });
-      listNode.appendChild(fragment);
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+      const tbody = document.createElement("tbody");
+      visible.forEach(item => {
+        const tr = document.createElement("tr");
+        const accountCell = document.createElement("td");
+        accountCell.className = "account-pair-cell";
+        accountCell.textContent = item.account;
+        const skinCell = document.createElement("td");
+        skinCell.className = "account-skin-cell";
+        skinCell.textContent = skinText(item.skins) || "Không có tên skin trong dữ liệu";
+        tr.append(accountCell, skinCell);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      listNode.appendChild(table);
     }
     listCount.textContent = visible.length.toLocaleString("vi-VN") + " / " + accountRows.length.toLocaleString("vi-VN") + " tài khoản";
   }
@@ -69,7 +98,7 @@
       const response = await fetch("/api/admin/library-accounts/" + encodeURIComponent(category));
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Không thể tải danh sách.");
-      accountRows = data.accounts || [];
+      accountRows = data.rows || (data.accounts || []).map(account => ({account, skins: []}));
       renderAccounts();
       listStatus.textContent = "Đã quét " + data.scanned_files + " file" +
         (data.skipped_files && data.skipped_files.length ? " • Bỏ qua " + data.skipped_files.length + " file lỗi" : "");
@@ -92,7 +121,8 @@
     if (filterInput) filterInput.addEventListener("input", renderAccounts);
     if (downloadList) downloadList.addEventListener("click", () => {
       if (!accountRows.length) return;
-      const blob = new Blob(["\uFEFF" + accountRows.join("\n") + "\n"], {type:"text/plain;charset=utf-8"});
+      const lines = accountRows.map(row => row.account + "\t" + skinText(row.skins));
+      const blob = new Blob(["\uFEFF" + lines.join("\n") + "\n"], {type:"text/plain;charset=utf-8"});
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
