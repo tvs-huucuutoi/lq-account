@@ -83,6 +83,7 @@
 
   if (summaryStatus) {
     loadSummary();
+    window.addEventListener("lq-library-updated", loadSummary);
     if (summaryRefresh) summaryRefresh.addEventListener("click", loadSummary);
   }
   if (listNode) {
