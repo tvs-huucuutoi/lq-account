@@ -540,10 +540,17 @@ def library_account_records():
         return username, password
 
     def clean_skin_names(field_value):
+        # A placeholder is a whole-field value, never a skin name.
+        whole = re.sub(r"[^A-Z0-9]+", " ", field_value.upper()).strip()
+        if whole in {
+            "0", "NO", "NO SS", "NO SSS", "NO ANIME", "NO SKIN",
+            "NO SKINS", "NONE", "NULL", "NA", "N A", "NOT HAVE",
+            "KHONG", "KHONG CO", "KHONG CO SKIN"
+        }:
+            return []
         # Keep all bracket groups (including names spanning line breaks).
         groups = re.findall(r"\[([^\]]*)\]", field_value, flags=re.S)
         payload = " ".join(groups) if groups else re.sub(r"^\s*\d+\s*", "", field_value)
-        payload = re.sub(r"(?i)\bNO\s*(?:SSS?|ANIME|SKIN(?:S)?)?\b", "", payload)
         payload = re.sub(r"(?i)\b(?:NONE|NULL|N/?A|KHÔNG\s+CÓ|KHONG\s+CO)\b", "", payload)
         payload = re.sub(r"(?m)^\s*\d+\s*$", "", payload)
         names = []
