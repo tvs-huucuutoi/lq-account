@@ -500,9 +500,19 @@ def library_account_records():
             username
         ))
         password_label = password.split(":", 1)[0].strip().upper()
+        # Reject metadata/date rows that can look like username|password,
+        # e.g. "2022|ĐỔI SDT GẦN NHẤT : ...".
+        year_like = bool(re.fullmatch(r"(?:19|20)\\d{2}", username))
+        metadata_prefixes = (
+            "ĐỔI ", "DOI ", "ĐỔI SDT", "DOI SDT", "ĐỔI SĐT", "DOI SDT",
+            "ĐỔI PASSWORD", "DOI PASSWORD", "ĐỔI EMAIL", "DOI EMAIL",
+            "ĐỔI THÔNG TIN", "DOI THONG TIN", "SDT GẦN NHẤT",
+            "SĐT GẦN NHẤT", "THỜI GIAN", "NGÀY", "DATE"
+        )
         valid_username = (
             len(username) >= 3
             and not date_like
+            and not year_like
             and all(ch.isalnum() or ch in "._-@+" for ch in username)
             and (any(ch.islower() for ch in username)
                  or any(ch.isdigit() for ch in username)
@@ -512,7 +522,7 @@ def library_account_records():
             bool(password)
             and not password.endswith(":")
             and password_label not in metadata_labels
-            and not password_label.startswith(("ĐỔI PASSWORD", "DOI PASSWORD", "ĐỔI EMAIL", "DOI EMAIL"))
+            and not password_label.startswith(metadata_prefixes)
         )
         if not valid_username or not valid_password:
             return None
