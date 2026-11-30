@@ -440,6 +440,209 @@ def filter_file():
 
 
 
+
+
+def library_account_records():
+    """Read unique account records and skin metadata from every TXT/DOCX in storage."""
+    _, _, bucket = supabase_config()
+    objects = []
+    offset = 0
+    while True:
+        payload = json.dumps({
+            "prefix": "uploads", "limit": 1000, "offset": offset,
+            "sortBy": {"column": "created_at", "order": "desc"}
+        }).encode()
+        raw_list = supabase_request(
+            "POST",
+            "/storage/v1/object/list/" + urllib.parse.quote(bucket, safe=""),
+            payload
+        )
+        page = json.loads(raw_list.decode("utf-8"))
+        if not isinstance(page, list) or not page:
+            break
+        objects.extend(page)
+        if len(page) < 1000:
+            break
+        offset += len(page)
+
+    metadata_labels = {
+        "NAME", "RANK", "LEVEL", "TƯỚNG", "TUONG", "SKIN", "QH",
+        "HERO", "BAN", "EMAIL", "SDT", "SĐT", "CMND", "CCCD",
+        "AUTHEN", "FB", "SS", "SSS", "ANIME", "OTHER", "IN",
+        "RESULT", "FINAL", "REGION", "LOGIN"
+    }
+    records = {}
+    scanned_files = 0
+    skipped_files = []
+
+    def parse_start(raw_line):
+        candidate = raw_line.strip().lstrip("\ufeff")
+        lowered = candidate.lower()
+        for prefix in ("result =", "final ="):
+            if lowered.startswith(prefix):
+                candidate = candidate[len(prefix):].strip()
+                break
+        if candidate.lower().startswith("in:"):
+            candidate = candidate[3:].strip()
+
+        first = candidate.split("|", 1)[0].strip()
+        if ":" in first:
+            username, password = first.split(":", 1)
+        else:
+            fields = candidate.split("|", 2)
+            if len(fields) < 2:
+                return None
+            username, password = fields[0], fields[1]
+
+        username, password = username.strip(), password.strip()
+        date_like = bool(re.fullmatch(
+            r"(?:\d{1,2}[-/.]\d{1,2}(?:[-/.]\d{2,4})?|\d{1,2}[-/.]\d{4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})",
+            username
+        ))
+        password_label = password.split(":", 1)[0].strip().upper()
+        valid_username = (
+            len(username) >= 3
+            and not date_like
+            and all(ch.isalnum() or ch in "._-@+" for ch in username)
+            and (any(ch.islower() for ch in username)
+                 or any(ch.isdigit() for ch in username)
+                 or any(ch in "._-@+" for ch in username))
+        )
+        valid_password = (
+            bool(password)
+            and not password.endswith(":")
+            and password_label not in metadata_labels
+            and not password_label.startswith(("ĐỔI PASSWORD", "DOI PASSWORD", "ĐỔI EMAIL", "DOI EMAIL"))
+        )
+        if not valid_username or not valid_password:
+            return None
+        return username, password
+
+    for item in objects:
+        object_name = item.get("name", "")
+        if not object_name or object_name in (".", ".."):
+            continue
+        metadata = item.get("metadata") or {}
+        filename = metadata.get("originalName") or object_name.split("_", 1)[-1]
+        extension = os.path.splitext(filename)[1].lower()
+        if extension not in {".txt", ".docx"}:
+            continue
+        try:
+            raw = supabase_request("GET", storage_object_url("uploads/" + object_name))
+            if len(raw) > 25 * 1024 * 1024:
+                skipped_files.append(filename + " (vượt 25 MB)")
+                continue
+            if extension == ".txt":
+                try:
+                    source_text = raw.decode("utf-8-sig")
+                except UnicodeDecodeError:
+                    try:
+                        source_text = raw.decode("cp1258")
+                    except UnicodeDecodeError:
+                        source_text = raw.decode("latin-1")
+            else:
+                document = Document(BytesIO(raw))
+                parts = [p.text for p in document.paragraphs if p.text.strip()]
+                for table in document.tables:
+                    for row in table.rows:
+                        parts.append(" | ".join(cell.text for cell in row.cells))
+                source_text = "\n".join(parts)
+        except Exception:
+            skipped_files.append(filename)
+            continue
+
+        scanned_files += 1
+        sections = []
+        current = []
+        for raw_line in source_text.splitlines():
+            line = raw_line.strip().lstrip("\ufeff")
+            if not line:
+                continue
+            if parse_start(line):
+                if current:
+                    sections.append(current)
+                current = [line]
+            elif current:
+                current.append(line)
+        if current:
+            sections.append(current)
+
+        for section in sections:
+            parsed = parse_start(section[0])
+            if not parsed:
+                continue
+            username, password = parsed
+            block = "\n".join(section)
+            skin_fields = {}
+            for label in ("SS", "SSS", "ANIME"):
+                pattern = r"(?:^|[|,\s])" + label + r"\s*:\s*([^|\r\n]+)"
+                values = [m.group(1).strip() for m in re.finditer(pattern, block, re.IGNORECASE)]
+                skin_fields[label] = any(value and value != "0" for value in values)
+            pair = username + "|" + password
+            if pair not in records:
+                records[pair] = {"account": pair, "ss": False, "sss": False, "anime": False}
+            for label, key in (("SS", "ss"), ("SSS", "sss"), ("ANIME", "anime")):
+                records[pair][key] = records[pair][key] or skin_fields[label]
+
+    return list(records.values()), scanned_files, skipped_files
+
+
+@app.get("/api/admin/library-summary")
+@admin_required
+def admin_library_summary():
+    try:
+        records, scanned_files, skipped_files = library_account_records()
+        return jsonify({
+            "total": len(records),
+            "ss": sum(1 for row in records if row["ss"]),
+            "sss": sum(1 for row in records if row["sss"]),
+            "anime": sum(1 for row in records if row["anime"]),
+            "scanned_files": scanned_files,
+            "skipped_files": skipped_files
+        })
+    except Exception as exc:
+        return jsonify({"error": "Không thể tổng hợp kho tài khoản: " + str(exc)}), 503
+
+
+@app.get("/api/admin/library-accounts/<category>")
+@admin_required
+def admin_library_accounts(category):
+    category_keys = {"all": None, "ss": "ss", "sss": "sss", "anime": "anime"}
+    if category not in category_keys:
+        return jsonify({"error": "Danh mục không hợp lệ."}), 404
+    try:
+        records, scanned_files, skipped_files = library_account_records()
+        key = category_keys[category]
+        accounts = [row["account"] for row in records if key is None or row[key]]
+        return jsonify({
+            "category": category,
+            "accounts": accounts,
+            "count": len(accounts),
+            "scanned_files": scanned_files,
+            "skipped_files": skipped_files
+        })
+    except Exception as exc:
+        return jsonify({"error": "Không thể tải danh sách tài khoản: " + str(exc)}), 503
+
+
+@app.get("/keyword-search/accounts/<category>")
+@admin_required
+def keyword_search_accounts_page(category):
+    titles = {
+        "all": "Tất cả tài khoản",
+        "ss": "Tài khoản có skin SS",
+        "sss": "Tài khoản có skin SSS",
+        "anime": "Tài khoản có skin Anime"
+    }
+    if category not in titles:
+        return redirect(url_for("keyword_search_page"))
+    return render_template(
+        "keyword_search.html",
+        account_category=category,
+        account_category_title=titles[category]
+    )
+
+
 @app.post("/api/search-filter")
 def search_filter():
     if not validate_csrf():
