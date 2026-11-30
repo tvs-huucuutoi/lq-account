@@ -511,14 +511,26 @@ def library_account_records():
             username
         ))
         year_like = bool(re.fullmatch(r"(?:19|20)\d{2}", username))
+        # Metadata labels are never credentials, even when written as KEY: VALUE
+        # or KEY|VALUE. Keep this list broad to prevent account false positives.
         metadata_labels = {
             "NAME", "RANK", "LEVEL", "TƯỚNG", "TUONG", "SKIN", "QH",
-            "HERO", "BAN", "EMAIL", "SDT", "SĐT", "CMND", "CCCD",
+            "QUÂN HUY", "QUAN HUY", "LỊCH SỬ NẠP", "LICH SU NAP",
+            "SÒ", "SO", "QUỐC GIA", "QUOC GIA", "REGION",
+            "HERO", "BAN", "BAND", "EMAIL", "TÌNH TRẠNG EMAIL",
+            "TINH TRANG EMAIL", "SDT", "SĐT", "CMND", "CCCD",
             "AUTHEN", "FB", "SS", "SSS", "ANIME", "OTHER", "IN",
-            "RESULT", "FINAL", "REGION", "LOGIN", "ĐỔI PASSWORD",
-            "DOI PASSWORD", "ĐỔI EMAIL", "DOI EMAIL", "ĐỔI SDT",
-            "DOI SDT", "ĐỔI SĐT", "DOI SDT", "ĐỔI THÔNG TIN",
-            "DOI THONG TIN"
+            "RESULT", "FINAL", "LOGIN", "PASSWORD",
+            "ĐỔI PASSWORD", "DOI PASSWORD", "ĐỔI PASSWORD LẦN CUỐI",
+            "DOI PASSWORD LAN CUOI", "ĐỔI EMAIL", "DOI EMAIL",
+            "ĐỔI EMAIL LẦN CUỐI", "DOI EMAIL LAN CUOI",
+            "ĐỔI SDT", "DOI SDT", "ĐỔI SĐT", "DOI SĐT",
+            "ĐỔI SDT LẦN CUỐI", "DOI SDT LAN CUOI",
+            "ĐỔI SĐT LẦN CUỐI", "DOI SĐT LAN CUOI",
+            "ĐỔI THÔNG TIN", "DOI THONG TIN",
+            "VÔ GAME LẦN CUỐI", "VO GAME LAN CUOI",
+            "NGÀY ĐĂNG KÝ", "NGAY DANG KY",
+            "ĐĂNG NHẬP LẦN CUỐI", "DANG NHAP LAN CUOI"
         }
         password_head = re.split(r"[\s:：]", password, maxsplit=1)[0].strip().upper()
         metadata_starts = (
