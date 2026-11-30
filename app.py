@@ -577,15 +577,24 @@ def library_account_records():
             for label in ("SS", "SSS", "ANIME"):
                 pattern = r"(?:^|[|,\s])" + label + r"\s*:\s*([^|\r\n]+)"
                 values = [m.group(1).strip() for m in re.finditer(pattern, block, re.IGNORECASE)]
-                def has_real_skin(value):
-                    parts = [re.sub(r"\s*\[.*$", "", part).strip() for part in value.split(",")]
-                    return any(part and part != "0" for part in parts)
-                skin_fields[label] = any(has_real_skin(value) for value in values)
+                skin_names = []
+                for value in values:
+                    # Exports commonly store: SS: 12 [Skin A, Skin B].
+                    bracket = re.search(r"\[(.*?)\]", value)
+                    payload = bracket.group(1) if bracket else value
+                    payload = re.sub(r"^\s*\d+\s*$", "", payload).strip()
+                    for name in payload.split(","):
+                        name = name.strip().strip("[]")
+                        if name and name != "0" and name not in skin_names:
+                            skin_names.append(name)
+                skin_fields[label] = skin_names
             pair = username + "|" + password
             if pair not in records:
-                records[pair] = {"account": pair, "ss": False, "sss": False, "anime": False}
+                records[pair] = {"account": pair, "ss": [], "sss": [], "anime": []}
             for label, key in (("SS", "ss"), ("SSS", "sss"), ("ANIME", "anime")):
-                records[pair][key] = records[pair][key] or skin_fields[label]
+                for skin_name in skin_fields[label]:
+                    if skin_name not in records[pair][key]:
+                        records[pair][key].append(skin_name)
 
     return list(records.values()), scanned_files, skipped_files
 
@@ -616,10 +625,16 @@ def admin_library_accounts(category):
     try:
         records, scanned_files, skipped_files = library_account_records()
         key = category_keys[category]
-        accounts = [row["account"] for row in records if key is None or row[key]]
+        selected = [row for row in records if key is None or row[key]]
+        accounts = [row["account"] for row in selected]
+        rows = [{
+            "account": row["account"],
+            "skins": (row["ss"] + row["sss"] + row["anime"] if key is None else row[key])
+        } for row in selected]
         return jsonify({
             "category": category,
             "accounts": accounts,
+            "rows": rows,
             "count": len(accounts),
             "scanned_files": scanned_files,
             "skipped_files": skipped_files
