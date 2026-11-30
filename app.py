@@ -602,7 +602,13 @@ def library_account_records():
                             "NONE", "NULL", "N A", "NA", "NOT HAVE",
                             "KHONG", "KHONG CO", "KHONG CO SKIN"
                         }
-                        if normalized in placeholders or re.fullmatch(r"0+(?:\s+0+)*", normalized):
+                        if (
+                            normalized in placeholders
+                            or normalized == "NO"
+                            or normalized.startswith("NO ")
+                            or normalized.startswith("NONE ")
+                            or re.fullmatch(r"0+(?:\s+0+)*", normalized)
+                        ):
                             continue
                         if name not in skin_names:
                             skin_names.append(name)
