@@ -629,7 +629,10 @@ def admin_library_accounts(category):
         accounts = [row["account"] for row in selected]
         rows = [{
             "account": row["account"],
-            "skins": (row["ss"] + row["sss"] + row["anime"] if key is None else row[key])
+            "skins": (
+                {"SS": row["ss"], "SSS": row["sss"], "ANIME": row["anime"]}
+                if key is None else row[key]
+            )
         } for row in selected]
         return jsonify({
             "category": category,
