@@ -5,6 +5,7 @@ import string
 import hmac
 import hashlib
 import re
+import time
 import json
 import uuid
 import urllib.request
@@ -442,8 +443,14 @@ def filter_file():
 
 
 
+_LIBRARY_CACHE = {"expires": 0, "value": None}
+
+
 def library_account_records():
-    """Read unique account records and skin metadata from every TXT/DOCX in storage."""
+    """Read unique account records and skin metadata from storage; cache briefly."""
+    cached = _LIBRARY_CACHE["value"]
+    if cached is not None and time.monotonic() < _LIBRARY_CACHE["expires"]:
+        return cached
     _, _, bucket = supabase_config()
     objects = []
     offset = 0
@@ -649,7 +656,10 @@ def library_account_records():
                     if skin_name not in records[pair][key]:
                         records[pair][key].append(skin_name)
 
-    return list(records.values()), scanned_files, skipped_files
+    result = (list(records.values()), scanned_files, skipped_files)
+    _LIBRARY_CACHE["value"] = result
+    _LIBRARY_CACHE["expires"] = time.monotonic() + 90
+    return result
 
 
 @app.get("/api/admin/library-summary")
