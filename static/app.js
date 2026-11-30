@@ -274,7 +274,7 @@
             const token = await csrfToken();
             const dr = await fetch("/api/stored-files", {method:"DELETE",headers:{"Content-Type":"application/json","X-CSRF-Token":token},body:JSON.stringify({path:file.path})});
             const dd = await dr.json(); if (!dr.ok) throw new Error(dd.error || "Không thể xóa file.");
-            await loadFiles(); listStatus.textContent = "Đã xóa file khỏi kho.";
+            await loadFiles(); window.dispatchEvent(new Event("lq-library-updated")); listStatus.textContent = "Đã xóa file khỏi kho.";
           } catch(e) { alert(e.message); del.disabled = false; }
         });
         row.append(info,del); listNode.appendChild(row);
@@ -296,7 +296,7 @@
       const token=await csrfToken(); const fd=new FormData(); fd.append("file",file);
       const r=await fetch("/api/stored-files",{method:"POST",headers:{"X-CSRF-Token":token},body:fd});
       const d=await r.json(); if(!r.ok) throw new Error(d.error||"Không thể lưu file.");
-      fileInput.value=""; uploadStatus.textContent="Đã lưu "+d.name+" vào kho chung."; await loadFiles();
+      fileInput.value=""; uploadStatus.textContent="Đã lưu "+d.name+" vào kho chung."; await loadFiles(); window.dispatchEvent(new Event("lq-library-updated"));
     } catch(e){uploadStatus.textContent=e.message;alert(e.message);}
     finally{uploadButton.disabled=false;uploadButton.innerHTML='↑ TẢI FILE LÊN KHO <span class="button-arrow">→</span>';}
   });
