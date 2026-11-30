@@ -579,13 +579,22 @@ def library_account_records():
                 values = [m.group(1).strip() for m in re.finditer(pattern, block, re.IGNORECASE)]
                 skin_names = []
                 for value in values:
-                    # Exports commonly store: SS: 12 [Skin A, Skin B].
-                    bracket = re.search(r"\[(.*?)\]", value)
-                    payload = bracket.group(1) if bracket else value
+                    # Remove a leading skin count (e.g. "7 [...]") but retain
+                    # every bracket group and any names written outside brackets.
+                    payload = re.sub(r"^\s*\d+\s*(?=\[)", "", value).strip()
+                    payload = payload.replace("[", "").replace("]", "")
                     payload = re.sub(r"^\s*\d+\s*$", "", payload).strip()
                     for name in payload.split(","):
-                        name = name.strip().strip("[]")
-                        if name and name != "0" and name not in skin_names:
+                        name = re.sub(r"\s+", " ", name).strip(" \t[]")
+                        normalized = re.sub(r"[^A-Z0-9]+", " ", name.upper()).strip()
+                        placeholders = {
+                            "", "0", "NO", "NO ANIME", "NO SKIN", "NO SKINS",
+                            "NONE", "NULL", "N A", "NA", "NOT HAVE",
+                            "KHONG", "KHONG CO", "KHONG CO SKIN"
+                        }
+                        if normalized in placeholders or re.fullmatch(r"0+(?:\s+0+)*", normalized):
+                            continue
+                        if name not in skin_names:
                             skin_names.append(name)
                 skin_fields[label] = skin_names
             pair = username + "|" + password
