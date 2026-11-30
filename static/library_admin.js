@@ -21,9 +21,20 @@
     summaryStatus.textContent = "Đang quét toàn bộ kho dữ liệu...";
     if (summaryRefresh) summaryRefresh.disabled = true;
     try {
-      const response = await fetch("/api/admin/library-summary");
+      const response = await fetch("/api/admin/library-summary", {
+        headers: { "Accept": "application/json" },
+        credentials: "same-origin"
+      });
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        const body = (await response.text()).slice(0, 180).replace(/\\s+/g, " ");
+        if (response.redirected || /login|đăng nhập/i.test(response.url + " " + body)) {
+          throw new Error("Phiên Admin đã hết hạn hoặc chưa đăng nhập. Hãy đăng nhập Admin rồi tải lại trang.");
+        }
+        throw new Error("Máy chủ không trả JSON (HTTP " + response.status + "). Có thể Render đang deploy hoặc API gặp lỗi. " + body);
+      }
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Không thể tải thống kê.");
+      if (!response.ok) throw new Error(data.error || "Không thể tải thống kê (HTTP " + response.status + ").");
       countNodes.all.textContent = Number(data.total || 0).toLocaleString("vi-VN");
       countNodes.ss.textContent = Number(data.ss || 0).toLocaleString("vi-VN");
       countNodes.sss.textContent = Number(data.sss || 0).toLocaleString("vi-VN");
@@ -95,9 +106,20 @@
     listStatus.textContent = "Đang quét kho dữ liệu...";
     if (refreshList) refreshList.disabled = true;
     try {
-      const response = await fetch("/api/admin/library-accounts/" + encodeURIComponent(category));
+      const response = await fetch("/api/admin/library-accounts/" + encodeURIComponent(category), {
+        headers: { "Accept": "application/json" },
+        credentials: "same-origin"
+      });
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        const body = (await response.text()).slice(0, 180).replace(/\\s+/g, " ");
+        if (response.redirected || /login|đăng nhập/i.test(response.url + " " + body)) {
+          throw new Error("Phiên Admin đã hết hạn hoặc chưa đăng nhập. Hãy đăng nhập Admin rồi tải lại trang.");
+        }
+        throw new Error("Máy chủ không trả JSON (HTTP " + response.status + "). Có thể Render đang deploy hoặc API gặp lỗi. " + body);
+      }
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Không thể tải danh sách.");
+      if (!response.ok) throw new Error(data.error || "Không thể tải danh sách (HTTP " + response.status + ").");
       accountRows = data.rows || (data.accounts || []).map(account => ({account, skins: []}));
       renderAccounts();
       listStatus.textContent = "Đã quét " + data.scanned_files + " file" +
