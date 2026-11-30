@@ -502,7 +502,7 @@ def library_account_records():
         password_label = password.split(":", 1)[0].strip().upper()
         # Reject metadata/date rows that can look like username|password,
         # e.g. "2022|ĐỔI SDT GẦN NHẤT : ...".
-        year_like = bool(re.fullmatch(r"(?:19|20)\\d{2}", username))
+        year_like = bool(re.fullmatch(r"(?:19|20)\d{2}", username))
         metadata_prefixes = (
             "ĐỔI ", "DOI ", "ĐỔI SDT", "DOI SDT", "ĐỔI SĐT", "DOI SDT",
             "ĐỔI PASSWORD", "DOI PASSWORD", "ĐỔI EMAIL", "DOI EMAIL",
