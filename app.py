@@ -577,7 +577,10 @@ def library_account_records():
             for label in ("SS", "SSS", "ANIME"):
                 pattern = r"(?:^|[|,\s])" + label + r"\s*:\s*([^|\r\n]+)"
                 values = [m.group(1).strip() for m in re.finditer(pattern, block, re.IGNORECASE)]
-                skin_fields[label] = any(value and value != "0" for value in values)
+                def has_real_skin(value):
+                    parts = [re.sub(r"\\s*\\[.*$", "", part).strip() for part in value.split(",")]
+                    return any(part and part != "0" for part in parts)
+                skin_fields[label] = any(has_real_skin(value) for value in values)
             pair = username + "|" + password
             if pair not in records:
                 records[pair] = {"account": pair, "ss": False, "sss": False, "anime": False}
