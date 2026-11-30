@@ -525,11 +525,20 @@ def library_account_records():
             "ĐỔI ", "DOI ", "THỜI GIAN", "THOI GIAN", "NGÀY", "NGAY",
             "DATE", "SĐT", "SDT", "EMAIL", "ĐỔI", "DOI"
         )
-        placeholders = {"", "0", "NO", "NONE", "NULL", "N/A", "NA"}
+        # These are metadata field names, never account usernames.
+        metadata_usernames = metadata_labels | {
+            "YES", "TRUE", "FALSE", "LIVE", "BAND", "PASSWORD",
+            "TÌNH TRẠNG EMAIL", "TINH TRANG EMAIL", "ĐỔI PASSWORD",
+            "DOI PASSWORD", "ĐỔI EMAIL", "DOI EMAIL", "ĐỔI SDT",
+            "DOI SDT", "ĐỔI SĐT", "DOI SĐT", "ĐỔI THÔNG TIN",
+            "DOI THONG TIN"
+        }
+        placeholders = {"", "0", "NO", "YES", "TRUE", "FALSE", "NONE", "NULL", "N/A", "NA"}
         valid_username = (
             3 <= len(username) <= 128
             and not date_like and not year_like
             and username.upper() not in placeholders
+            and username.upper() not in metadata_usernames
             and not username.upper().startswith(("ĐỔI ", "DOI "))
             and all(ch.isalnum() or ch in "._-@+" for ch in username)
             and any(ch.isalnum() for ch in username)
