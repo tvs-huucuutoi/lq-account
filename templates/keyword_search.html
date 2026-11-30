@@ -8,9 +8,58 @@
 </section>
 
 {% if is_admin %}
+{% if account_category is defined and account_category %}
+<section class="hero compact-hero">
+  <div class="eyebrow"><span class="pulse"></span> ADMIN LIBRARY <span class="eyebrow-sep">/</span> ACCOUNT LIST</div>
+  <h1>{{ account_category_title }}<span>.</span></h1>
+  <p class="hero-copy">Danh sách được tổng hợp từ toàn bộ file TXT/DOCX trong kho chung. Chỉ quản trị viên đã đăng nhập mới truy cập được.</p>
+</section>
 <section class="panel filter-panel standalone-filter-panel">
   <div class="panel-heading">
-    <div><span class="step">01</span><h2>Tải file vào kho</h2></div>
+    <div><span class="step">01</span><h2 id="admin-account-count">Đang tải danh sách...</h2></div>
+    <a class="small-action" href="{{ url_for('keyword_search_page') }}">← Quay lại tổng quan</a>
+  </div>
+  <div class="admin-account-toolbar">
+    <input class="text-input" id="admin-account-filter" type="search" placeholder="Lọc nhanh tài khoản trong danh sách...">
+    <button class="small-action" id="admin-account-refresh" type="button">↻ Làm mới</button>
+    <button class="small-action" id="admin-account-download" type="button">↓ Xuất TXT</button>
+  </div>
+  <div class="admin-account-list" id="admin-account-list"><div class="empty-admin">Đang quét kho dữ liệu...</div></div>
+  <div class="panel-foot"><span id="admin-account-status">Đang kết nối Supabase</span><span>ADMIN ONLY</span></div>
+</section>
+<script>window.LQ_ADMIN_ACCOUNT_CATEGORY = {{ account_category|tojson }};</script>
+<script src="{{ url_for('static', filename='library_admin.js') }}"></script>
+{% else %}
+<section class="panel library-dashboard">
+  <div class="panel-heading">
+    <div><span class="step">01</span><h2>Tổng quan kho tài khoản</h2></div>
+    <button class="small-action" id="admin-library-refresh" type="button">↻ Làm mới số liệu</button>
+  </div>
+  <p class="filter-intro">Thống kê tài khoản duy nhất trong toàn bộ kho. Tài khoản phải có định dạng TK:MK hoặc TK|MK; trường skin rỗng hoặc bằng 0 không được tính.</p>
+  <div class="library-stats-grid">
+    <a class="library-stat-card" href="{{ url_for('keyword_search_accounts_page', category='all') }}">
+      <span class="library-stat-icon">♙</span><span class="library-stat-label">TỔNG SỐ ACC</span>
+      <strong id="library-count-all">—</strong><small>TK:MK hoặc TK|MK</small>
+    </a>
+    <a class="library-stat-card" href="{{ url_for('keyword_search_accounts_page', category='ss') }}">
+      <span class="library-stat-icon">◆</span><span class="library-stat-label">ACC CÓ SKIN SS</span>
+      <strong id="library-count-ss">—</strong><small>Có trường SS hợp lệ</small>
+    </a>
+    <a class="library-stat-card" href="{{ url_for('keyword_search_accounts_page', category='sss') }}">
+      <span class="library-stat-icon">✦</span><span class="library-stat-label">ACC CÓ SKIN SSS</span>
+      <strong id="library-count-sss">—</strong><small>Có trường SSS hợp lệ</small>
+    </a>
+    <a class="library-stat-card" href="{{ url_for('keyword_search_accounts_page', category='anime') }}">
+      <span class="library-stat-icon">✧</span><span class="library-stat-label">ACC CÓ SKIN ANIME</span>
+      <strong id="library-count-anime">—</strong><small>Có trường ANIME hợp lệ</small>
+    </a>
+  </div>
+  <div class="panel-foot"><span id="admin-library-status">Đang tổng hợp dữ liệu...</span><span>ADMIN ONLY</span></div>
+</section>
+
+<section class="panel filter-panel standalone-filter-panel">
+  <div class="panel-heading">
+    <div><span class="step">02</span><h2>Tải file vào kho</h2></div>
     <span class="live-tag">TXT / DOCX · 25 MB</span>
   </div>
   <form id="library-upload-form">
@@ -23,18 +72,20 @@
 
 <section class="panel filter-panel standalone-filter-panel">
   <div class="panel-heading">
-    <div><span class="step">02</span><h2>File đã lưu</h2></div>
+    <div><span class="step">03</span><h2>File đã lưu</h2></div>
     <button class="small-action" id="library-refresh" type="button">↻ Làm mới</button>
   </div>
   <div class="stored-file-list" id="stored-file-list"><div class="empty-admin">Đang tải danh sách file...</div></div>
   <div class="panel-foot"><span id="library-list-status">Đang kết nối kho file</span><span>SUPABASE STORAGE</span></div>
 </section>
-
+<script src="{{ url_for('static', filename='library_admin.js') }}"></script>
+{% endif %}
 {% endif %}
 
+{% if not is_admin %}
 <section class="panel filter-panel standalone-filter-panel">
   <div class="panel-heading">
-    <div><span class="step">{% if is_admin %}03{% else %}01{% endif %}</span><h2>Tìm theo nội dung</h2></div>
+    <div><span class="step">01</span><h2>Tìm theo nội dung</h2></div>
     <span class="live-tag">ĐIỀU KIỆN OR</span>
   </div>
   <p class="filter-intro">Nhập từ khóa để quét toàn bộ file đã lưu trong kho chung. Không cần chọn file; chỉ cần khớp một trường SS, SSS, SKIN hoặc Anime là tài khoản được lấy.</p>
@@ -55,9 +106,10 @@
   </div>
   <div class="panel-foot"><span id="stored-keyword-status">Chưa tìm kiếm</span><span>QUÉT TOÀN BỘ KHO</span></div>
 </section>
+{% endif %}
 <section class="filter-help">
   <span class="muted-label">BẢO MẬT</span>
-  <p>{% if is_admin %}Quản lý kho chỉ dành cho admin. Tính năng tìm kiếm nội dung được mở công khai; kết quả trả về tài khoản khớp từ kho chung. File gốc vẫn nằm trong bucket private của Supabase.{% else %}Bạn có thể tìm kiếm công khai trong toàn bộ kho chung mà không cần đăng nhập. Kết quả sẽ trả về các cặp tài khoản khớp từ khóa.{% endif %} Không đặt SUPABASE_SERVICE_ROLE_KEY trong mã nguồn hoặc gửi khóa này trong chat.</p>
+  <p>{% if is_admin %}Thống kê và danh sách tài khoản chỉ dành cho admin. File gốc được lưu trong bucket private của Supabase.{% else %}Bạn có thể tìm kiếm công khai trong toàn bộ kho chung mà không cần đăng nhập. Kết quả sẽ trả về các cặp tài khoản khớp từ khóa.{% endif %} Không đặt SUPABASE_SERVICE_ROLE_KEY trong mã nguồn hoặc gửi khóa này trong chat.</p>
 </section>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 {% endblock %}
