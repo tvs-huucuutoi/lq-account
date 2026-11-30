@@ -58,6 +58,14 @@
       .join(" | ");
   }
 
+  function skinCount(skins) {
+    if (Array.isArray(skins)) return skins.length;
+    if (!skins || typeof skins !== "object") return 0;
+    return Object.values(skins).reduce(
+      (total, names) => total + (Array.isArray(names) ? names.length : 0), 0
+    );
+  }
+
   function renderAccounts() {
     if (!listNode) return;
     const needle = (filterInput?.value || "").trim().toLocaleLowerCase();
@@ -76,7 +84,7 @@
       table.className = "admin-account-table";
       const thead = document.createElement("thead");
       const headRow = document.createElement("tr");
-      ["TÀI KHOẢN | MẬT KHẨU", "SKIN"].forEach(label => {
+      ["TÀI KHOẢN | MẬT KHẨU", "SKIN", "SỐ LƯỢNG SKIN"].forEach(label => {
         const th = document.createElement("th");
         th.textContent = label;
         headRow.appendChild(th);
@@ -92,7 +100,10 @@
         const skinCell = document.createElement("td");
         skinCell.className = "account-skin-cell";
         skinCell.textContent = skinText(item.skins) || "Không có tên skin trong dữ liệu";
-        tr.append(accountCell, skinCell);
+        const countCell = document.createElement("td");
+        countCell.className = "account-skin-count-cell";
+        countCell.textContent = skinCount(item.skins).toLocaleString("vi-VN");
+        tr.append(accountCell, skinCell, countCell);
         tbody.appendChild(tr);
       });
       table.appendChild(tbody);
