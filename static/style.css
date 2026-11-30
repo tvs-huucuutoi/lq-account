@@ -89,3 +89,20 @@ footer{border-top:1px solid #ffffff10;text-align:center;padding:20px;color:#5967
 .garena-result-panel pre{max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#0a1221;border:1px solid #25334a;border-radius:10px;padding:16px;color:#a8c4ff;font:12px/1.8 ui-monospace,monospace}
 .garena-note{margin-top:18px}
 @media(max-width:760px){.garena-check-panel,.garena-result-panel{padding:18px}}
+
+
+/* Admin account library dashboard */
+.library-dashboard{padding:24px;margin-top:18px}
+.library-stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 12px}
+.library-stat-card{display:flex;flex-direction:column;gap:8px;min-height:160px;padding:20px;text-decoration:none;color:var(--text);background:linear-gradient(145deg,#17243b,#0d1729);border:1px solid #2b3d59;border-radius:13px;transition:.18s}
+.library-stat-card:hover{border-color:#6b91ff;transform:translateY(-2px);box-shadow:0 12px 30px #0003}
+.library-stat-icon{font-size:21px;color:#8eabff}
+.library-stat-label{font-size:10px;letter-spacing:.12em;color:#9eb0ca;font-weight:800}
+.library-stat-card strong{font-size:32px;line-height:1.1;color:#f1f5ff}
+.library-stat-card small{font-size:10px;color:#7f90aa}
+.admin-account-toolbar{display:flex;gap:9px;margin:0 0 14px}
+.admin-account-toolbar .text-input{flex:1;min-width:120px}
+.admin-account-list{display:flex;flex-direction:column;gap:7px;max-height:65vh;overflow:auto}
+.admin-account-row{padding:11px 13px;border:1px solid #263750;background:#0b1424;border-radius:8px;color:#bcd0f2;font:12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;user-select:text}
+.admin-account-empty{padding:28px;text-align:center;color:#8292ab;font-size:12px}
+@media(max-width:600px){.library-stats-grid{grid-template-columns:1fr 1fr}.library-stat-card{padding:15px;min-height:145px}.library-stat-card strong{font-size:26px}.admin-account-toolbar{flex-wrap:wrap}.admin-account-toolbar .text-input{flex-basis:100%}}
