@@ -37,10 +37,10 @@
   </div>
   <p class="filter-intro">Thống kê tài khoản duy nhất trong toàn bộ kho. Tài khoản phải có định dạng TK:MK hoặc TK|MK; trường skin rỗng hoặc bằng 0 không được tính.</p>
   <div class="library-stats-grid">
-    <a class="library-stat-card" href="{{ url_for('keyword_search_accounts_page', category='all') }}">
-      <span class="library-stat-icon">♙</span><span class="library-stat-label">TỔNG SỐ ACC</span>
-      <strong id="library-count-all">—</strong><small>TK:MK hoặc TK|MK</small>
-    </a>
+    <div class="library-stat-card">
+      <span class="library-stat-icon">♙</span><span class="library-stat-label">TỔNG ACC</span>
+      <strong id="library-count-all">—</strong><small>Số lượng tài khoản trong kho</small>
+    </div>
     <a class="library-stat-card" href="{{ url_for('keyword_search_accounts_page', category='ss') }}">
       <span class="library-stat-icon">◆</span><span class="library-stat-label">ACC CÓ SKIN SS</span>
       <strong id="library-count-ss">—</strong><small>Có trường SS hợp lệ</small>
