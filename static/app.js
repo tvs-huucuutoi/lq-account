@@ -302,7 +302,7 @@
   });
   if (refreshButton) refreshButton.addEventListener("click",loadFiles);
   }
-  searchForm.addEventListener("submit",async event=>{
+  if (searchForm) searchForm.addEventListener("submit",async event=>{
     event.preventDefault();
     const keywords={ss:document.getElementById("stored-keyword-ss").value.trim(),sss:document.getElementById("stored-keyword-sss").value.trim(),skin:document.getElementById("stored-keyword-skin").value.trim(),anime:document.getElementById("stored-keyword-anime").value.trim()};
     if(!keywords.ss&&!keywords.sss&&!keywords.skin&&!keywords.anime){searchStatus.textContent="Hãy nhập ít nhất một từ khóa.";return;}
@@ -317,7 +317,7 @@
     }catch(e){searchStatus.textContent=e.message;alert(e.message);}
     finally{searchButton.disabled=false;searchButton.innerHTML='⌕ TÌM VÀ LẤY TK|MK <span class="button-arrow">→</span>';}
   });
-  download.addEventListener("click",()=>{
+  if (download) download.addEventListener("click",()=>{
     if(!matches.length)return;const blob=new Blob(["\uFEFF"+matches.join("\n")+"\n"],{type:"text/plain;charset=utf-8"});
     const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="lq-account-library-search.txt";a.click();URL.revokeObjectURL(url);
   });
