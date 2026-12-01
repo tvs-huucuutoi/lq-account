@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "LQ Account Tool - UID Bridge",
+  "version": "1.0.0",
+  "description": "Đọc UID hiển thị trên trang Cộng đồng Liên Quân sau khi người dùng đăng nhập.",
+  "permissions": ["tabs"],
+  "host_permissions": [
+    "https://congdong.lienquan.garena.vn/*",
+    "https://lq-account-tool.onrender.com/*"
+  ],
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [
+    {
+      "matches": ["https://congdong.lienquan.garena.vn/*"],
+      "js": ["community.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://lq-account-tool.onrender.com/uid-check*"],
+      "js": ["website.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
