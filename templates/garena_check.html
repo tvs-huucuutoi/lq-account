@@ -101,8 +101,8 @@
     renderProgress(); status("Đã tạo "+accounts.length+" tài khoản. Mở Cộng đồng và đăng nhập tài khoản hiện tại.");
   });
   $("open-community").addEventListener("click", () => {
-    communityWindow = window.open("https://congdong.lienquan.garena.vn/"
-    if (w) { w.focus(); status("Đã mở hoặc quay lại tab Cộng đồng. Đăng nhập tài khoản đang hiển thị rồi bấm Sao chép UID."); }
+    communityWindow = window.open("https://congdong.lienquan.garena.vn/", "lqGarenaCommunity");
+    if (communityWindow) { communityWindow.focus(); status("Đã mở hoặc quay lại tab Cộng đồng. Đăng nhập tài khoản rồi bấm Sao chép UID."); }
     else status("Trình duyệt chặn cửa sổ bật lên. Hãy cho phép popup cho trang LQ Account Tool rồi thử lại.");
   });
   $("copy-bookmarklet").addEventListener("click", async () => {
@@ -110,11 +110,11 @@
     catch(e) { status("Trình duyệt chặn sao chép tự động. Mã bookmarklet: "+bookmarklet); }
   });
   window.addEventListener("message", event => {
-    if (event.origin !== communityOrigin || event.source !== communityWindow
+    if (event.origin !== communityOrigin || event.source !== communityWindow || event.data?.type !== "lq-account-uid") return;
     const uid = String(event.data.uid || "");
-    if (!/^\d{4,20}$/.test(uid)) return;
+    if (!/^[0-9]{4,20}$/.test(uid)) return;
     if (!current()) { status("Đã nhận UID "+uid+" nhưng chưa có danh sách tài khoản. Hãy tạo danh sách trước."); return; }
-    $("received-uid").value = uid; status("Đã tự nhận UID "
+    $("received-uid").value = uid; status("Đã tự nhận UID "+uid+". Đang tự động kiểm tra..."); $("confirm-uid").click();
   });
   const params = new URLSearchParams(location.search);
   const queryUid = params.get("uid");
