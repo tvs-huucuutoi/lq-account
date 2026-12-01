@@ -137,6 +137,9 @@ def upload_stored_file():
         _, _, bucket = supabase_config()
         endpoint = storage_object_url(object_path)
         supabase_request("POST", endpoint, raw, "text/plain" if extension == ".txt" else "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        # Invalidate cached library scan so newly uploaded files appear immediately.
+        _LIBRARY_CACHE["value"] = None
+        _LIBRARY_CACHE["expires"] = 0
         return jsonify({"ok": True, "path": object_path, "name": filename, "size": len(raw)})
     except Exception as exc:
         return jsonify({"error": str(exc)}), 503
@@ -155,6 +158,9 @@ def delete_stored_file():
         _, _, bucket = supabase_config()
         payload = json.dumps({"prefixes": [path]}).encode()
         supabase_request("DELETE", "/storage/v1/object/" + urllib.parse.quote(bucket, safe=""), payload)
+        # Invalidate cached library scan after a file is deleted.
+        _LIBRARY_CACHE["value"] = None
+        _LIBRARY_CACHE["expires"] = 0
         return jsonify({"ok": True})
     except Exception as exc:
         return jsonify({"error": str(exc)}), 503
