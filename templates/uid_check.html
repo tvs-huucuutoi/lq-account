@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Kiểm tra UID · LQ Account Tool{% endblock %}
+{% block content %}
+<section class="hero compact-hero">
+  <div class="eyebrow"><span class="pulse"></span> UID CONVICTION CHECK <span class="eyebrow-sep">/</span> GARENA</div>
+  <h1>Kiểm tra UID.<br><span>Lần lượt và rõ ràng.</span></h1>
+  <p class="hero-copy">Nạp danh sách nhãn tài khoản, đăng nhập trực tiếp trên trang Cộng đồng Garena. Tiện ích Chrome đọc UID từ trang đã đăng nhập và gửi về đây để tra cứu.</p>
+</section>
+<section class="panel uid-panel">
+  <div class="panel-heading"><div><span class="step">01</span><h2>Danh sách tài khoản</h2></div><span class="live-tag">KHÔNG NHẬP MẬT KHẨU</span></div>
+  <label class="field-label" for="uid-labels">Nhãn tài khoản — mỗi dòng một nhãn, không nhập mật khẩu</label>
+  <textarea class="text-input uid-labels" id="uid-labels" rows="6" placeholder="acc-01&#10;acc-02&#10;acc-03"></textarea>
+  <div class="uid-actions"><button class="primary-button" id="uid-load" type="button">NẠP DANH SÁCH <span class="button-arrow">→</span></button><button class="secondary-button" id="uid-next" type="button" disabled>Tài khoản tiếp theo</button></div>
+  <div class="uid-current"><span class="muted-label">TÀI KHOẢN ĐANG XỬ LÝ</span><strong id="uid-current-label">Chưa nạp danh sách</strong><span id="uid-position">0 / 0</span></div>
+</section>
+<section class="panel uid-panel">
+  <div class="panel-heading"><div><span class="step">02</span><h2>Kết nối Cộng đồng</h2></div><span class="live-tag">CHROME EXTENSION</span></div>
+  <ol class="uid-instructions">
+    <li>Tải ZIP repo từ GitHub, giải nén; mở <code>chrome://extensions</code>, bật Developer mode và chọn Load unpacked, trỏ tới thư mục <code>extension</code>.</li>
+    <li>Giữ trang này đang mở, sau đó nhấn nút bên dưới để mở Cộng đồng Liên Quân.</li>
+    <li>Bạn tự đăng nhập tài khoản. Khi UID xuất hiện trên trang, tiện ích tự gửi UID về đây.</li>
+    <li>Đăng xuất và đăng nhập tài khoản tiếp theo theo cách thủ công, rồi nhấn “Tài khoản tiếp theo” trên trang này.</li>
+  </ol>
+  <button class="primary-button" id="uid-open-community" type="button">MỞ TRANG CỘNG ĐỒNG <span class="button-arrow">↗</span></button>
+  <p class="uid-status" id="uid-status" aria-live="polite">Chưa kết nối tiện ích. Bạn cũng có thể kiểm tra UID thủ công ở phần dưới.</p>
+  <div class="uid-manual-row"><input class="text-input" id="uid-manual" inputmode="numeric" placeholder="Nhập UID nếu muốn kiểm tra thủ công"><button class="secondary-button" id="uid-manual-check" type="button">Kiểm tra UID</button></div>
+</section>
+<section class="panel uid-panel">
+  <div class="panel-heading"><div><span class="step">03</span><h2>Kết quả kiểm tra</h2></div><span class="result-count" id="uid-result-count">0 KẾT QUẢ</span></div>
+  <div class="uid-results" id="uid-results"><div class="empty-admin">Chưa có kết quả.</div></div>
+  <div class="uid-actions"><button class="secondary-button" id="uid-copy" type="button" disabled>Sao chép</button><button class="download-button" id="uid-export" type="button" disabled>↓ XUẤT TXT</button></div>
+  <div class="panel-foot"><span id="uid-result-note">Chưa kiểm tra UID nào</span><span>UID / CONVICTIONS</span></div>
+</section>
+<section class="filter-help"><span class="muted-label">LƯU Ý QUAN TRỌNG</span><p>Trang xử phạt chỉ cho biết có hay không có bản ghi xử phạt công khai. “Không tìm thấy bản ghi” không chứng minh tài khoản chắc chắn không bị khóa. Tool không nhận, lưu hoặc tự động thử mật khẩu; bạn tự đăng nhập trên trang Garena.</p></section>
+<script src="{{ url_for('static', filename='uid_check.js') }}"></script>
+{% endblock %}
