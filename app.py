@@ -480,6 +480,7 @@ def library_account_records():
     }
     records = {}
     scanned_files = 0
+    total_files = 0
     skipped_files = []
 
     def parse_start(raw_line):
@@ -602,10 +603,14 @@ def library_account_records():
         object_name = item.get("name", "")
         if not object_name or object_name in (".", ".."):
             continue
+        if item.get("id") is None and not item.get("metadata"):
+            continue
+        total_files += 1
         metadata = item.get("metadata") or {}
         filename = metadata.get("originalName") or object_name.split("_", 1)[-1]
         extension = os.path.splitext(filename)[1].lower()
         if extension not in {".txt", ".docx"}:
+            skipped_files.append(filename + " (định dạng không hỗ trợ)")
             continue
         try:
             raw = supabase_request("GET", storage_object_url("uploads/" + object_name))
@@ -680,7 +685,7 @@ def library_account_records():
                     if skin_name not in records[pair][key]:
                         records[pair][key].append(skin_name)
 
-    result = (list(records.values()), scanned_files, skipped_files)
+    result = (list(records.values()), scanned_files, skipped_files, total_files)
     _LIBRARY_CACHE["value"] = result
     _LIBRARY_CACHE["expires"] = time.monotonic() + 90
     return result
@@ -690,9 +695,10 @@ def library_account_records():
 @admin_required
 def admin_library_summary():
     try:
-        records, scanned_files, skipped_files = library_account_records()
+        records, scanned_files, skipped_files, total_files = library_account_records()
         return jsonify({
             "total": len(records),
+            "total_files": total_files,
             "ss": sum(1 for row in records if row["ss"]),
             "sss": sum(1 for row in records if row["sss"]),
             "anime": sum(1 for row in records if row["anime"]),
@@ -710,7 +716,7 @@ def admin_library_accounts(category):
     if category not in category_keys:
         return jsonify({"error": "Danh mục không hợp lệ."}), 404
     try:
-        records, scanned_files, skipped_files = library_account_records()
+        records, scanned_files, skipped_files, total_files = library_account_records()
         key = category_keys[category]
         selected = [row for row in records if key is None or row[key]]
         accounts = [row["account"] for row in selected]
@@ -726,6 +732,7 @@ def admin_library_accounts(category):
             "accounts": accounts,
             "rows": rows,
             "count": len(accounts),
+            "total_files": total_files,
             "scanned_files": scanned_files,
             "skipped_files": skipped_files
         })
