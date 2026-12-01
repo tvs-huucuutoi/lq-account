@@ -3,7 +3,7 @@
   function readUid() {
     const node = document.querySelector(".header__user p strong");
     const uid = node && node.textContent ? node.textContent.trim() : "";
-    if (!/^\\d{8,22}$/.test(uid) || uid === lastSent) return;
+    if (!/^\d{8,22}$/.test(uid) || uid === lastSent) return;
     lastSent = uid;
     chrome.runtime.sendMessage({type: "LQ_UID_FOUND", uid});
   }
