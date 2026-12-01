@@ -12,13 +12,13 @@
       return;
     }
     const content = await file.text();
-    const rows = content.split(/\\r?\\n/).map(x => x.trim()).filter(Boolean);
+    const rows = content.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
     if (rows.some(x => /[|:]/.test(x))) {
       $("uid-status").textContent = "File chỉ được chứa nhãn/tên tài khoản, không chứa TK|MK hoặc mật khẩu.";
       labelsFile.value = "";
       return;
     }
-    labelsInput.value = rows.join("\\n");
+    labelsInput.value = rows.join("\n");
     $("uid-status").textContent = "Đã đọc " + rows.length + " nhãn từ file TXT. Nhấn Nạp danh sách.";
   });
   let labels = [], index = 0, results = [], checking = false, checkedCurrent = false;
