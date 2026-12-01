@@ -1006,6 +1006,78 @@ def garena_profile():
     return jsonify({"uid": uid, "profile": profile})
 
 
+
+@app.post("/api/convictions-check")
+def convictions_check():
+    if not validate_csrf():
+        return jsonify({"error": "Phiên làm việc hết hạn. Hãy tải lại trang."}), 400
+    data = request.get_json(silent=True) or {}
+    uid = str(data.get("uid", "")).strip()
+    if not re.fullmatch(r"\d{4,20}", uid):
+        return jsonify({"error": "UID phải gồm 4–20 chữ số."}), 400
+
+    payload = [{
+        "operationName": "convictions",
+        "variables": {"filter": {
+            "search": uid, "startDate": None, "endDate": None, "reasonId": None
+        }},
+        "extensions": {"persistedQuery": {
+            "version": 1,
+            "sha256Hash": "6ef9ab3df7e16d1e405ad2ec93f743a61df7f78ddf77590d8f26e3d44067fd75"
+        }}
+    }]
+    req = urllib.request.Request(
+        "https://xuphat.lienquan.garena.vn/graphql",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Origin": "https://xuphat.lienquan.garena.vn",
+            "Referer": "https://xuphat.lienquan.garena.vn/",
+            "User-Agent": "Mozilla/5.0"
+        },
+        method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            raw = response.read(2 * 1024 * 1024 + 1)
+        if len(raw) > 2 * 1024 * 1024:
+            return jsonify({"error": "Phản hồi tra cứu quá lớn."}), 502
+        result = json.loads(raw.decode("utf-8"))
+        if isinstance(result, list):
+            result = result[0] if result else {}
+        rows = result.get("data", {}).get("convictions", {}).get("rows")
+        if not isinstance(rows, list):
+            return jsonify({"error": "API không trả về danh sách convictions hợp lệ."}), 502
+        # Deduplicate repeated records for the same UID and dates.
+        unique = {}
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            key = (str(row.get("tcid", "")), str(row.get("startDate", "")), str(row.get("endDate", "")), str(row.get("reasonId", "")))
+            unique[key] = {
+                "uid": str(row.get("tcid", "")),
+                "charName": row.get("charName"),
+                "zone": row.get("zone"),
+                "startDate": row.get("startDate"),
+                "endDate": row.get("endDate"),
+                "reasonId": row.get("reasonId"),
+                "note": row.get("note")
+            }
+        convictions = list(unique.values())
+        return jsonify({
+            "uid": uid,
+            "status": "BANNED" if convictions else "NOT_LISTED",
+            "rows": convictions
+        })
+    except urllib.error.HTTPError as exc:
+        return jsonify({"error": "Bảng Phong Thần trả HTTP " + str(exc.code) + "."}), 502
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        return jsonify({"error": "Không kết nối hoặc đọc được phản hồi Bảng Phong Thần: " + str(exc)}), 502
+    except Exception:
+        return jsonify({"error": "Không thể tra cứu UID lúc này."}), 502
+
+
 @app.get("/health")
 def health():
     return jsonify({"status": "ok"})
