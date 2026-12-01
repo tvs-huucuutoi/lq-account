@@ -12,19 +12,19 @@
   <label class="field-label" for="batch-accounts">Dán danh sách tk|mk hoặc tk:mk (mỗi dòng một tài khoản)</label>
   <textarea class="text-input" id="batch-accounts" rows="6" style="width:100%;resize:vertical" placeholder="taikhoan1|matkhau1&#10;taikhoan2|matkhau2"></textarea>
   <button class="primary-button" id="batch-load" type="button">TẠO DANH SÁCH KIỂM TRA →</button>
-  <p class="hint">Thông tin tài khoản/mật khẩu chỉ nằm trong bộ nhớ tab trình duyệt; không gửi lên máy chủ. Mật khẩu không được dùng để tự đăng nhập.</p>
+  <p class="hint">Mật khẩu chỉ được đọc để tách dòng rồi bỏ ngay, không gửi lên máy chủ và không lưu vào kết quả. Công cụ giữ thứ tự, tự nhận UID, tự kiểm tra và chuyển sang tài khoản kế tiếp; bạn vẫn cần tự đăng nhập/xác minh khi đổi tài khoản.</p>
 </section>
 
 <section class="panel hidden" id="batch-panel" style="margin-bottom:18px">
   <div class="panel-heading"><div><span class="step">02</span><h2>Tự nhận UID và kiểm tra</h2></div><span class="result-count" id="batch-progress">0/0</span></div>
   <p id="batch-current" class="garena-profile-status" aria-live="polite">Chưa có tài khoản.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
-    <button class="primary-button" id="open-community" type="button">MỞ CỘNG ĐỒNG GARENA ↗</button>
+    <button class="primary-button" id="open-community" type="button">MỞ / QUAY LẠI CỘNG ĐỒNG GARENA ↗</button>
     <button class="secondary-button" id="copy-bookmarklet" type="button">SAO CHÉP MÃ LẤY UID</button>
   </div>
   <label class="field-label" for="received-uid">UID nhận được tự động</label>
   <input class="text-input" id="received-uid" inputmode="numeric" maxlength="20" placeholder="UID sẽ tự điền khi bạn bấm Sao chép UID">
-  <p class="hint">Tạo bookmark một lần. Trên trang Cộng đồng, đăng nhập, bấm bookmark “Gửi UID về LQ Tool” để bật nhận UID, sau đó bấm nút Sao chép UID trên trang Garena. UID sẽ tự điền và tự chạy kiểm tra.</p>
+  <p class="hint">Tạo bookmark một lần và bật nhận UID trên trang Cộng đồng. Mỗi tài khoản: đăng nhập/xác minh nếu cần → bấm Sao chép UID. Tool tự nhận UID, kiểm tra, lưu kết quả và chuyển sang tài khoản kế tiếp. Nút mở Cộng đồng sẽ dùng lại cùng một tab.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <button class="primary-button" id="confirm-uid" type="button">KIỂM TRA UID THỦ CÔNG</button>
     <button class="secondary-button" id="skip-account" type="button">BỎ QUA TÀI KHOẢN</button>
@@ -92,14 +92,18 @@
     accounts.length = 0; results.length = 0; index = 0;
     for (const line of lines) {
       const m = line.match(/^([^|:]+)[|:]([^|]+)$/);
-      if (m) accounts.push({label:m[1].trim()+"|"+m[2].trim(), uid:""});
+      if (m) accounts.push({label:m[1].trim(), uid:""});
     }
     if (!accounts.length) { alert("Không tìm thấy dòng tk|mk hoặc tk:mk hợp lệ."); return; }
     $("batch-panel").classList.remove("hidden");
     $("batch-results-panel").classList.add("hidden");
     renderProgress(); status("Đã tạo "+accounts.length+" tài khoản. Mở Cộng đồng và đăng nhập tài khoản hiện tại.");
   });
-  $("open-community").addEventListener("click", () => window.open("https://congdong.lienquan.garena.vn/","_blank"));
+  $("open-community").addEventListener("click", () => {
+    const w = window.open("https://congdong.lienquan.garena.vn/", "lqGarenaCommunity");
+    if (w) { w.focus(); status("Đã mở hoặc quay lại tab Cộng đồng. Đăng nhập tài khoản đang hiển thị rồi bấm Sao chép UID."); }
+    else status("Trình duyệt chặn cửa sổ bật lên. Hãy cho phép popup cho trang LQ Account Tool rồi thử lại.");
+  });
   $("copy-bookmarklet").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(bookmarklet); status("Đã sao chép mã bookmarklet. Tạo bookmark mới và dán mã vào trường URL."); }
     catch(e) { status("Trình duyệt chặn sao chép tự động. Mã bookmarklet: "+bookmarklet); }
@@ -144,7 +148,7 @@
       index++;
       renderProgress();
       if (index >= accounts.length) status("Đã hoàn tất "+results.length+"/"+accounts.length+" tài khoản. Bạn có thể tải TXT.");
-      else status("Đã xong tài khoản trước. Đăng nhập tài khoản tiếp theo, lấy UID rồi xác nhận.");
+      else status("Đã hoàn tất tài khoản "+results[results.length-1].label+". Chuyển sang tài khoản kế tiếp: "+current().label+". Hãy đăng nhập/xác minh tài khoản này trong cùng tab Cộng đồng rồi bấm Sao chép UID; tool sẽ tự kiểm tra.");
     } catch(e) { status("LỖI TRA CỨU: "+e.message); }
     finally { busy=false; $("confirm-uid").disabled=false; }
   });
@@ -152,7 +156,7 @@
     if (!current()) return;
     results.push({label:current().label,uid:"",name:"",status:"BỎ QUA",endDate:"",rows:[]});
     index++; renderResults(); renderProgress();
-    status(index>=accounts.length ? "Đã xử lý hết danh sách." : "Đã bỏ qua. Tiếp tục với tài khoản kế tiếp.");
+    status(index>=accounts.length ? "Đã xử lý hết danh sách." : "Đã bỏ qua. Tài khoản kế tiếp: "+current().label+". Hãy đăng nhập/xác minh rồi sao chép UID.");
   });
   $("download-batch").addEventListener("click", () => {
     const lines = results.map(r => r.label+" == "+r.status+(r.uid?" | UID: "+r.uid:"")+(r.name?" | TÊN: "+r.name:"")+(r.endDate?" | HẾT HẠN: "+r.endDate:""));
