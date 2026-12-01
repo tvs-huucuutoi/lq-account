@@ -892,7 +892,11 @@ def search_filter():
             line = raw_line.strip().lstrip("\ufeff")
             if not line:
                 continue
-            if is_account_start(line):
+            # FINAL = is the normalized credential pair for the current record,
+            # not a new record. Keep it attached to avoid exporting proxy details.
+            if current and re.match(r"(?i)^final\\s*=", line):
+                current.append(line)
+            elif is_account_start(line):
                 if current:
                     sections.append(current)
                 current = [line]
@@ -913,17 +917,27 @@ def search_filter():
             if not matched:
                 continue
 
-            first = section[0].strip().lstrip("\ufeff")
-            marked = re.match(r"(?i)^(?:result|final)\s*=\s*([^:\s|]+):([^\s|]+)", first)
+            # Prefer explicit FINAL credentials anywhere in this record.
+            marked = None
+            for record_line in reversed(section):
+                marked = re.match(
+                    r"(?i)^final\\s*=\\s*([^:\\s|]+):([^\\s|]+)",
+                    record_line.strip().lstrip("\\ufeff")
+                )
+                if marked:
+                    break
             if marked:
                 username, password = marked.group(1), marked.group(2)
             else:
+                first = section[0].strip().lstrip("\\ufeff")
                 if first.lower().startswith("in:"):
                     first = first[3:].strip()
                 fields = first.split("|", 2)
                 if len(fields) < 2:
                     continue
-                username, password = fields[0], fields[1]
+                username = fields[0]
+                # Remove trailing proxy/IP/server data after the password.
+                password = fields[1].strip().split()[0]
             pair = username.strip() + "|" + password.strip()
             if pair not in results:
                 results.append(pair)
