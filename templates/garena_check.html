@@ -61,8 +61,9 @@
   const results = [];
   let index = 0;
   let busy = false;
-  const baseOrigin = "https://lq-account-tool.onrender.com";
-  const bookmarklet = "javascript:(()=>{if(window.__lqUidCopyListener){alert('Đang bật nhận UID. Bây giờ hãy bấm Sao chép UID.');return;}window.__lqUidCopyListener=true;document.addEventListener('copy',e=>{const t=e.clipboardData?.getData('text/plain')||window.getSelection()?.toString()||'';const m=t.match(/\\d{4,20}/);if(!m)return;if(window.opener&&!window.opener.closed){window.opener.postMessage({type:'lq-account-uid',uid:m[0]},'https://lq-account-tool.onrender.com');alert('Đã gửi UID '+m[0]+' về LQ Account Tool.');}},true);alert('Đã bật nhận UID. Bây giờ bấm nút Sao chép UID trên trang.');})();";
+  let communityWindow = null;
+  const communityOrigin = "https://congdong.lienquan.garena.vn";
+  const bookmarklet = "javascript:(()=>{const send=t=>{const m=String(t||'').match(/[0-9]{4,20}/);if(!m||!window.opener||window.opener.closed)return false;window.opener.postMessage({type:'lq-account-uid',uid:m[0]},'https://lq-account-tool.onrender.com');return true;};const el=document.querySelector('.header__user strong');if(el&&send(el.textContent)){alert('Đã gửi UID '+el.textContent.trim()+' về LQ Account Tool.');return;}if(window.__lqUidBridge){alert('Đang bật nhận UID. Hãy bấm Sao chép UID.');return;}window.__lqUidBridge=true;const clip=navigator.clipboard;if(clip&&clip.writeText){try{const original=clip.writeText.bind(clip);clip.writeText=function(t){send(t);return original(t);};}catch(e){}}document.addEventListener('copy',e=>{const t=e.clipboardData?.getData('text/plain')||window.getSelection()?.toString()||'';if(send(t)){alert('Đã gửi UID về LQ Account Tool.');return;}setTimeout(()=>{navigator.clipboard?.readText?.().then(send).catch(()=>{});},0);},true);alert('Đã bật nhận UID. Bây giờ bấm Sao chép UID trên trang.');})();";
   const status = (msg) => $("batch-status").textContent = msg;
   const current = () => accounts[index];
   function renderProgress() {
@@ -100,7 +101,7 @@
     renderProgress(); status("Đã tạo "+accounts.length+" tài khoản. Mở Cộng đồng và đăng nhập tài khoản hiện tại.");
   });
   $("open-community").addEventListener("click", () => {
-    const w = window.open("https://congdong.lienquan.garena.vn/", "lqGarenaCommunity");
+    communityWindow = window.open("https://congdong.lienquan.garena.vn/"
     if (w) { w.focus(); status("Đã mở hoặc quay lại tab Cộng đồng. Đăng nhập tài khoản đang hiển thị rồi bấm Sao chép UID."); }
     else status("Trình duyệt chặn cửa sổ bật lên. Hãy cho phép popup cho trang LQ Account Tool rồi thử lại.");
   });
@@ -109,10 +110,11 @@
     catch(e) { status("Trình duyệt chặn sao chép tự động. Mã bookmarklet: "+bookmarklet); }
   });
   window.addEventListener("message", event => {
-    if (event.origin !== baseOrigin || event.data?.type !== "lq-account-uid") return;
+    if (event.origin !== communityOrigin || event.source !== communityWindow
     const uid = String(event.data.uid || "");
     if (!/^\d{4,20}$/.test(uid)) return;
-    $("received-uid").value = uid; status("Đã tự nhận UID "+uid+". Đang tự động kiểm tra..."); $("confirm-uid").click();
+    if (!current()) { status("Đã nhận UID "+uid+" nhưng chưa có danh sách tài khoản. Hãy tạo danh sách trước."); return; }
+    $("received-uid").value = uid; status("Đã tự nhận UID "
   });
   const params = new URLSearchParams(location.search);
   const queryUid = params.get("uid");
