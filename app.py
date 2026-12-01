@@ -19,11 +19,13 @@ from functools import wraps
 
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, flash
 from werkzeug.middleware.proxy_fix import ProxyFix
+from uid_check import uid_check_bp
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get("DATABASE_PATH", "/tmp/lq_account_tool.db")
 
 app = Flask(__name__)
+app.register_blueprint(uid_check_bp)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-only-change-this-secret-key")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
