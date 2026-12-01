@@ -8,6 +8,10 @@
     sss: document.getElementById("library-count-sss"),
     anime: document.getElementById("library-count-anime")
   };
+  const filesTotalNode = document.getElementById("library-files-total");
+  const filesScannedNode = document.getElementById("library-files-scanned");
+  const filesSkippedNode = document.getElementById("library-files-skipped");
+  const skippedListNode = document.getElementById("library-skipped-list");
   const listNode = document.getElementById("admin-account-list");
   const listCount = document.getElementById("admin-account-count");
   const listStatus = document.getElementById("admin-account-status");
@@ -39,8 +43,29 @@
       countNodes.ss.textContent = Number(data.ss || 0).toLocaleString("vi-VN");
       countNodes.sss.textContent = Number(data.sss || 0).toLocaleString("vi-VN");
       countNodes.anime.textContent = Number(data.anime || 0).toLocaleString("vi-VN");
-      summaryStatus.textContent = "Đã quét " + data.scanned_files + " file" +
-        (data.skipped_files && data.skipped_files.length ? " • Bỏ qua " + data.skipped_files.length + " file lỗi" : "");
+      if (filesTotalNode) filesTotalNode.textContent = Number(data.total_files || 0).toLocaleString("vi-VN");
+      if (filesScannedNode) filesScannedNode.textContent = Number(data.scanned_files || 0).toLocaleString("vi-VN");
+      const skipped = Array.isArray(data.skipped_files) ? data.skipped_files : [];
+      if (filesSkippedNode) filesSkippedNode.textContent = skipped.length.toLocaleString("vi-VN");
+      if (skippedListNode) {
+        skippedListNode.replaceChildren();
+        if (skipped.length) {
+          const heading = document.createElement("p");
+          heading.textContent = "Các file chưa được đọc:";
+          skippedListNode.appendChild(heading);
+          const list = document.createElement("ul");
+          skipped.forEach(name => {
+            const item = document.createElement("li");
+            item.textContent = name;
+            list.appendChild(item);
+          });
+          skippedListNode.appendChild(list);
+        } else {
+          skippedListNode.textContent = "Không có file nào bị bỏ qua hoặc báo lỗi.";
+        }
+      }
+      summaryStatus.textContent = "Đã đọc " + Number(data.scanned_files || 0).toLocaleString("vi-VN") +
+        "/" + Number(data.total_files || 0).toLocaleString("vi-VN") + " file trong kho.";
     } catch (error) {
       summaryStatus.textContent = error.message;
       Object.values(countNodes).forEach(node => { if (node) node.textContent = "—"; });
