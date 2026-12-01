@@ -16,17 +16,17 @@
 </section>
 
 <section class="panel hidden" id="batch-panel" style="margin-bottom:18px">
-  <div class="panel-heading"><div><span class="step">02</span><h2>Lấy UID và xác nhận</h2></div><span class="result-count" id="batch-progress">0/0</span></div>
+  <div class="panel-heading"><div><span class="step">02</span><h2>Tự nhận UID và kiểm tra</h2></div><span class="result-count" id="batch-progress">0/0</span></div>
   <p id="batch-current" class="garena-profile-status" aria-live="polite">Chưa có tài khoản.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
     <button class="primary-button" id="open-community" type="button">MỞ CỘNG ĐỒNG GARENA ↗</button>
     <button class="secondary-button" id="copy-bookmarklet" type="button">SAO CHÉP MÃ LẤY UID</button>
   </div>
-  <label class="field-label" for="received-uid">UID nhận được (có thể nhập thủ công)</label>
-  <input class="text-input" id="received-uid" inputmode="numeric" maxlength="20" placeholder="UID sẽ tự điền khi chạy bookmarklet">
-  <p class="hint">Tạo bookmark mới trong trình duyệt, đặt tên “Gửi UID về LQ Tool”, dán mã đã sao chép vào trường URL. Trên trang Cộng đồng, đăng nhập rồi bấm bookmark này. Mã chỉ đọc ID đang hiển thị và gửi UID về tab công cụ.</p>
+  <label class="field-label" for="received-uid">UID nhận được tự động</label>
+  <input class="text-input" id="received-uid" inputmode="numeric" maxlength="20" placeholder="UID sẽ tự điền khi bạn bấm Sao chép UID">
+  <p class="hint">Tạo bookmark một lần. Trên trang Cộng đồng, đăng nhập, bấm bookmark “Gửi UID về LQ Tool” để bật nhận UID, sau đó bấm nút Sao chép UID trên trang Garena. UID sẽ tự điền và tự chạy kiểm tra.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
-    <button class="primary-button" id="confirm-uid" type="button">XÁC NHẬN UID & KIỂM TRA</button>
+    <button class="primary-button" id="confirm-uid" type="button">KIỂM TRA UID THỦ CÔNG</button>
     <button class="secondary-button" id="skip-account" type="button">BỎ QUA TÀI KHOẢN</button>
   </div>
   <div id="batch-status" class="garena-profile-status" aria-live="polite">Đang chờ UID.</div>
@@ -62,7 +62,7 @@
   let index = 0;
   let busy = false;
   const baseOrigin = "https://lq-account-tool.onrender.com";
-  const bookmarklet = "javascript:(()=>{const e=document.querySelector('.header__user strong');const u=(e?.textContent||'').trim();if(!/^\\d{4,20}$/.test(u)){alert('Không tìm thấy UID trong mục ID. Hãy đăng nhập và mở trang có tên nhân vật.');return;}if(window.opener&&!window.opener.closed){window.opener.postMessage({type:'lq-account-uid',uid:u},'"+baseOrigin+"');alert('Đã gửi UID '+u+' về tab LQ Account Tool.');}else{location.href='"+baseOrigin+"/garena-check?uid='+encodeURIComponent(u);}})();";
+  const bookmarklet = "javascript:(()=>{if(window.__lqUidCopyListener){alert('Đang bật nhận UID. Bây giờ hãy bấm Sao chép UID.');return;}window.__lqUidCopyListener=true;document.addEventListener('copy',e=>{const t=e.clipboardData?.getData('text/plain')||window.getSelection()?.toString()||'';const m=t.match(/\\d{4,20}/);if(!m)return;if(window.opener&&!window.opener.closed){window.opener.postMessage({type:'lq-account-uid',uid:m[0]},'https://lq-account-tool.onrender.com');alert('Đã gửi UID '+m[0]+' về LQ Account Tool.');}},true);alert('Đã bật nhận UID. Bây giờ bấm nút Sao chép UID trên trang.');})();";
   const status = (msg) => $("batch-status").textContent = msg;
   const current = () => accounts[index];
   function renderProgress() {
@@ -108,7 +108,7 @@
     if (event.origin !== baseOrigin || event.data?.type !== "lq-account-uid") return;
     const uid = String(event.data.uid || "");
     if (!/^\d{4,20}$/.test(uid)) return;
-    $("received-uid").value = uid; status("Đã nhận UID "+uid+". Hãy kiểm tra đúng tài khoản trước khi xác nhận.");
+    $("received-uid").value = uid; status("Đã tự nhận UID "+uid+". Đang tự động kiểm tra..."); $("confirm-uid").click();
   });
   const params = new URLSearchParams(location.search);
   const queryUid = params.get("uid");
