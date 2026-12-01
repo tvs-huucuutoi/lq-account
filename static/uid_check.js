@@ -2,6 +2,25 @@
   const labelsInput = document.getElementById("uid-labels");
   if (!labelsInput) return;
   const $ = id => document.getElementById(id);
+  const labelsFile = $("uid-labels-file");
+  labelsFile.addEventListener("change", async () => {
+    const file = labelsFile.files && labelsFile.files[0];
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".txt") || file.size > 2 * 1024 * 1024) {
+      $("uid-status").textContent = "Chỉ nhận file TXT tối đa 2 MB.";
+      labelsFile.value = "";
+      return;
+    }
+    const content = await file.text();
+    const rows = content.split(/\\r?\\n/).map(x => x.trim()).filter(Boolean);
+    if (rows.some(x => /[|:]/.test(x))) {
+      $("uid-status").textContent = "File chỉ được chứa nhãn/tên tài khoản, không chứa TK|MK hoặc mật khẩu.";
+      labelsFile.value = "";
+      return;
+    }
+    labelsInput.value = rows.join("\\n");
+    $("uid-status").textContent = "Đã đọc " + rows.length + " nhãn từ file TXT. Nhấn Nạp danh sách.";
+  });
   let labels = [], index = 0, results = [], checking = false, checkedCurrent = false;
 
   function update() {
