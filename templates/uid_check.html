@@ -8,7 +8,9 @@
 </section>
 <section class="panel uid-panel">
   <div class="panel-heading"><div><span class="step">01</span><h2>Danh sách tài khoản</h2></div><span class="live-tag">KHÔNG NHẬP MẬT KHẨU</span></div>
-  <label class="field-label" for="uid-labels">Nhãn tài khoản — mỗi dòng một nhãn, không nhập mật khẩu</label>
+  <label class="field-label" for="uid-labels-file">Tải TXT danh sách nhãn (mỗi dòng một tên, không có mật khẩu)</label>
+  <input class="file-input" id="uid-labels-file" type="file" accept=".txt,text/plain">
+  <label class="field-label" for="uid-labels">Hoặc dán nhãn tài khoản — mỗi dòng một nhãn, không nhập mật khẩu</label>
   <textarea class="text-input uid-labels" id="uid-labels" rows="6" placeholder="acc-01&#10;acc-02&#10;acc-03"></textarea>
   <div class="uid-actions"><button class="primary-button" id="uid-load" type="button">NẠP DANH SÁCH <span class="button-arrow">→</span></button><button class="secondary-button" id="uid-next" type="button" disabled>Tài khoản tiếp theo</button></div>
   <div class="uid-current"><span class="muted-label">TÀI KHOẢN ĐANG XỬ LÝ</span><strong id="uid-current-label">Chưa nạp danh sách</strong><span id="uid-position">0 / 0</span></div>
