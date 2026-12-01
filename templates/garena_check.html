@@ -99,7 +99,7 @@
     $("batch-results-panel").classList.add("hidden");
     renderProgress(); status("Đã tạo "+accounts.length+" tài khoản. Mở Cộng đồng và đăng nhập tài khoản hiện tại.");
   });
-  $("open-community").addEventListener("click", () => window.open("https://congdong.lienquan.garena.vn/","_blank","noopener=false"));
+  $("open-community").addEventListener("click", () => window.open("https://congdong.lienquan.garena.vn/","_blank"));
   $("copy-bookmarklet").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(bookmarklet); status("Đã sao chép mã bookmarklet. Tạo bookmark mới và dán mã vào trường URL."); }
     catch(e) { status("Trình duyệt chặn sao chép tự động. Mã bookmarklet: "+bookmarklet); }
