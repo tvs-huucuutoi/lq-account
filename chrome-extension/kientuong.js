@@ -1,7 +1,7 @@
 (() => {
   // Chỉ đọc trạng thái hiển thị; không đọc/điền/gửi thông tin đăng nhập.
   let lastStatus = "";
-  const normalize = s => (s || "").replace(/\\s+/g, " ").trim().toLocaleLowerCase("vi");
+  const normalize = s => (s || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("vi");
   function isVisible(el) {
     if (!el || !el.getBoundingClientRect) return false;
     const r = el.getBoundingClientRect(), st = getComputedStyle(el);
