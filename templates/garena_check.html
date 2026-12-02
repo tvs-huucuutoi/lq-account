@@ -23,7 +23,7 @@
     <a class="secondary-button" href="https://github.com/tvs-huucuutoi/lq-account/tree/main/chrome-extension" target="_blank" rel="noopener">HƯỚNG DẪN CÀI TIỆN ÍCH CHROME ↗</a>
   </div>
   <label class="field-label" for="received-uid">UID nhận được tự động</label>
-  <input class="text-input" id="received-uid" inputmode="numeric" maxlength="20" placeholder="UID sẽ tự điền khi bạn bấm Sao chép UID">
+  <input class="text-input" id="received-uid" inputmode="numeric" maxlength="20" placeholder="UID sẽ tự điền khi tài khoản đăng nhập">
   <p class="hint">Sau khi cài tiện ích Chrome và mở trang này, UID sẽ được tiện ích tự đọc khi trang Cộng đồng hiển thị tài khoản đã đăng nhập. Tool tự kiểm tra và chuyển sang dòng tiếp theo. Khi Garena yêu cầu đổi tài khoản hoặc xác minh, bạn cần thao tác trên trang Garena.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <button class="primary-button" id="confirm-uid" type="button">KIỂM TRA UID THỦ CÔNG</button>
@@ -101,7 +101,7 @@
   });
   $("open-community").addEventListener("click", () => {
     communityWindow = window.open("https://congdong.lienquan.garena.vn/", "lqGarenaCommunity");
-    if (communityWindow) { communityWindow.focus(); status("Đã mở hoặc quay lại tab Cộng đồng. Đăng nhập tài khoản rồi bấm Sao chép UID."); }
+    if (communityWindow) { communityWindow.focus(); status("Đã mở hoặc quay lại tab Cộng đồng. Đăng nhập tài khoản; tiện ích sẽ tự nhận UID khi UID hiển thị."); }
     else status("Trình duyệt chặn cửa sổ bật lên. Hãy cho phép popup cho trang LQ Account Tool rồi thử lại.");
   });
   window.addEventListener("message", event => {
