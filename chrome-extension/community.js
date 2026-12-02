@@ -15,7 +15,17 @@
   }
 
   chrome.runtime.onMessage.addListener((message) => {
-    if (message && message.type === "LQ_SCAN_UID") scanUid(true);
+    if (!message) return;
+    if (message.type === "LQ_SCAN_UID") scanUid(true);
+    if (message.type === "LQ_LOGOUT_CURRENT_ACCOUNT") {
+      const candidates = Array.from(document.querySelectorAll("a,button,[role=button]"));
+      const logout = candidates.find((el) => {
+        const label = (el.innerText || el.textContent || "").replace(/\\s+/g, " ").trim().toLowerCase();
+        const href = (el.getAttribute("href") || "").toLowerCase();
+        return /^(đăng xuất|thoát|log out|logout|sign out)$/.test(label) || /logout|signout|sign-out/.test(href);
+      });
+      if (logout) logout.click();
+    }
   });
 
   scanUid();
