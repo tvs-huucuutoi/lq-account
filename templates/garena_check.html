@@ -12,7 +12,7 @@
   <label class="field-label" for="batch-accounts">Dán danh sách tk|mk hoặc tk:mk (mỗi dòng một tài khoản)</label>
   <textarea class="text-input" id="batch-accounts" rows="6" style="width:100%;resize:vertical" placeholder="taikhoan1|matkhau1&#10;taikhoan2|matkhau2"></textarea>
   <button class="primary-button" id="batch-load" type="button">TẠO DANH SÁCH KIỂM TRA →</button>
-  <p class="hint">Mật khẩu chỉ được đọc để tách dòng rồi bỏ ngay, không gửi lên máy chủ và không lưu vào kết quả. Công cụ giữ thứ tự, tự nhận UID, tự kiểm tra và chuyển sang tài khoản kế tiếp; bạn vẫn cần tự đăng nhập/xác minh khi đổi tài khoản.</p>
+  <p class="hint">Danh sách được xử lý ngay trong trình duyệt. Tool chỉ giữ tên tài khoản để gắn kết quả; không gửi hoặc lưu mật khẩu. Với mỗi tài khoản, bạn tự đăng nhập trên trang Garena chính thức. Sau khi UID xuất hiện, tiện ích tự nhận UID, kiểm tra và ghi kết quả.</p>
 </section>
 
 <section class="panel hidden" id="batch-panel" style="margin-bottom:18px">
@@ -20,11 +20,12 @@
   <p id="batch-current" class="garena-profile-status" aria-live="polite">Chưa có tài khoản.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
     <button class="primary-button" id="open-community" type="button">MỞ / QUAY LẠI CỘNG ĐỒNG GARENA ↗</button>
+    <button class="secondary-button" id="rescan-uid" type="button">ĐỌC LẠI UID HIỆN TẠI</button>
     <a class="secondary-button" href="https://github.com/tvs-huucuutoi/lq-account/tree/main/chrome-extension" target="_blank" rel="noopener">HƯỚNG DẪN CÀI TIỆN ÍCH CHROME ↗</a>
   </div>
   <label class="field-label" for="received-uid">UID nhận được tự động</label>
   <input class="text-input" id="received-uid" inputmode="numeric" maxlength="20" placeholder="UID sẽ tự điền khi tài khoản đăng nhập">
-  <p class="hint">Sau khi cài tiện ích Chrome và mở trang này, UID sẽ được tiện ích tự đọc khi trang Cộng đồng hiển thị tài khoản đã đăng nhập. Tool tự kiểm tra và chuyển sang dòng tiếp theo. Khi Garena yêu cầu đổi tài khoản hoặc xác minh, bạn cần thao tác trên trang Garena.</p>
+  <p class="hint">Sau khi đăng nhập thủ công tài khoản đang xử lý, tiện ích sẽ tự đọc UID và tự kiểm tra. Khi chuyển tài khoản, hãy đăng xuất/đổi tài khoản trên Garena; sau khi UID mới hiển thị, tool sẽ tự nhận. Nút “Đọc lại UID” dùng khi trang đã đăng nhập nhưng tiện ích chưa gửi UID.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <button class="primary-button" id="confirm-uid" type="button">KIỂM TRA UID THỦ CÔNG</button>
     <button class="secondary-button" id="skip-account" type="button">BỎ QUA TÀI KHOẢN</button>
@@ -62,7 +63,7 @@
   let index = 0;
   let busy = false;
   let communityWindow = null;
-  const communityOrigin = "https://congdong.lienquan.garena.vn";
+  let lastCheckedUid = "";
   const status = (msg) => $("batch-status").textContent = msg;
   const current = () => accounts[index];
   function renderProgress() {
@@ -99,6 +100,10 @@
     $("batch-results-panel").classList.add("hidden");
     renderProgress(); status("Đã tạo "+accounts.length+" tài khoản. Mở Cộng đồng và đăng nhập tài khoản hiện tại.");
   });
+  $("rescan-uid").addEventListener("click", () => {
+    window.postMessage({type:"lq-request-uid",source:"lq-account-page"}, location.origin);
+    status("Đã yêu cầu tiện ích đọc lại UID từ tab Cộng đồng. Hãy đảm bảo tab đó đang đăng nhập đúng tài khoản hiện tại.");
+  });
   $("open-community").addEventListener("click", () => {
     communityWindow = window.open("https://congdong.lienquan.garena.vn/", "lqGarenaCommunity");
     if (communityWindow) { communityWindow.focus(); status("Đã mở hoặc quay lại tab Cộng đồng. Đăng nhập tài khoản; tiện ích sẽ tự nhận UID khi UID hiển thị."); }
@@ -109,6 +114,7 @@
     const uid = String(event.data.uid || "");
     if (!/^[0-9]{4,20}$/.test(uid)) return;
     if (!current()) { status("Đã nhận UID "+uid+" nhưng chưa có danh sách tài khoản. Hãy tạo danh sách trước."); return; }
+    if (uid === lastCheckedUid) { status("UID "+uid+" đã được kiểm tra cho tài khoản trước. Hãy đổi sang tài khoản kế tiếp trên Garena rồi đợi UID mới."); return; }
     $("received-uid").value = uid; status("Đã tự nhận UID "+uid+". Đang tự động kiểm tra..."); $("confirm-uid").click();
   });
   const params = new URLSearchParams(location.search);
@@ -140,12 +146,12 @@
         endDate:first.endDate ? new Date(first.endDate).toLocaleDateString("vi-VN") : "",
         rows
       };
-      current().uid = uid; results.push(record); renderResults();
+      current().uid = uid; lastCheckedUid = uid; results.push(record); renderResults();
       status(record.status + (record.name ? " — "+record.name : "") + ". "+(rows.length ? "Có "+rows.length+" bản ghi." : "Không tìm thấy bản ghi xử phạt."));
       index++;
       renderProgress();
       if (index >= accounts.length) status("Đã hoàn tất "+results.length+"/"+accounts.length+" tài khoản. Bạn có thể tải TXT.");
-      else status("Đã hoàn tất tài khoản "+results[results.length-1].label+". Chuyển sang tài khoản kế tiếp: "+current().label+". Hãy đăng nhập/xác minh tài khoản này trong cùng tab Cộng đồng rồi bấm Sao chép UID; tool sẽ tự kiểm tra.");
+      else status("Đã hoàn tất tài khoản "+results[results.length-1].label+". Chuyển sang tài khoản kế tiếp: "+current().label+". Hãy đổi/đăng nhập tài khoản này trên Garena; khi UID mới xuất hiện, tool sẽ tự kiểm tra.");
     } catch(e) { status("LỖI TRA CỨU: "+e.message); }
     finally { busy=false; $("confirm-uid").disabled=false; }
   });
@@ -153,7 +159,7 @@
     if (!current()) return;
     results.push({label:current().label,uid:"",name:"",status:"BỎ QUA",endDate:"",rows:[]});
     index++; renderResults(); renderProgress();
-    status(index>=accounts.length ? "Đã xử lý hết danh sách." : "Đã bỏ qua. Tài khoản kế tiếp: "+current().label+". Hãy đăng nhập/xác minh rồi sao chép UID.");
+    status(index>=accounts.length ? "Đã xử lý hết danh sách." : "Đã bỏ qua. Tài khoản kế tiếp: "+current().label+". Hãy đăng nhập tài khoản này trên Garena.");
   });
   $("download-batch").addEventListener("click", () => {
     const lines = results.map(r => r.label+" == "+r.status+(r.uid?" | UID: "+r.uid:"")+(r.name?" | TÊN: "+r.name:"")+(r.endDate?" | HẾT HẠN: "+r.endDate:""));
