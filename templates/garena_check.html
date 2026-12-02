@@ -19,16 +19,13 @@
   <div class="panel-heading"><div><span class="step">02</span><h2>Tài khoản đang xử lý</h2></div><span class="result-count" id="batch-progress">0/0</span></div>
   <p id="batch-current" class="garena-profile-status">Chưa có tài khoản.</p>
   <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin:12px 0">
-    <div><label class="field-label" for="current-username">Tài khoản</label><input class="text-input" id="current-username" readonly></div>
-    <button class="secondary-button" id="copy-username" type="button">SAO CHÉP TK</button>
-    <div><label class="field-label" for="current-password">Mật khẩu</label><input class="text-input" id="current-password" type="text" readonly></div>
-    <button class="secondary-button" id="copy-password" type="button">SAO CHÉP MK</button>
+    <div><label class="field-label" for="current-credential">Tài khoản | Mật khẩu</label><input class="text-input" id="current-credential" readonly></div>
+    <button class="secondary-button" id="copy-credential" type="button">SAO CHÉP TK|MK</button>
   </div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
-    <button class="primary-button" id="open-kientuong" type="button">MỞ KIỆN TƯỚNG ↗</button>
-    <button class="secondary-button" id="watch-status" type="button">ĐỌC TRẠNG THÁI TÀI KHOẢN</button>
+    <button class="primary-button" id="open-kientuong" type="button">MỞ KIỆN TƯỚNG & THEO DÕI ↗</button>
   </div>
-  <p class="hint">Cách dùng: sao chép TK/MK, tự dán và đăng nhập. Sau khi trang đã hiện trạng thái, bấm “Đọc trạng thái tài khoản”. Nếu tiện ích nhận ra chữ “Bị khóa” hoặc “Bình thường”, kết quả sẽ tự lưu. Sau đó bạn tự đăng xuất trước khi chuyển sang tài khoản tiếp theo.</p>
+  <p class="hint">Bấm mở Kiện Tướng, tự dán TK|MK và đăng nhập. Tiện ích sẽ tự theo dõi thay đổi trên trang; khi trạng thái “Bị khóa” hoặc “Bình thường” xuất hiện, kết quả tự động gửi về đây và lưu lại. Không tự điền hoặc tự gửi thông tin đăng nhập. Sau đó bạn tự đăng xuất trước khi chuyển tài khoản.</p>
   <div id="batch-status" class="garena-profile-status" aria-live="polite">Đang chờ thao tác.</div>
   <button class="secondary-button" id="next-account" type="button" disabled>ĐÃ ĐĂNG XUẤT — CHUYỂN TÀI KHOẢN TIẾP THEO</button>
 </section>
@@ -49,11 +46,9 @@
     $("batch-progress").textContent = Math.min(index + 1, accounts.length) + "/" + accounts.length;
     const a = current();
     $("batch-current").textContent = a ? "Tài khoản hiện tại: " + a.username : "Đã xử lý hết danh sách.";
-    $("current-username").value = a?.username || "";
-    $("current-password").value = a?.password || "";
-    $("watch-status").disabled = !a;
+    $("current-credential").value = a ? a.username + "|" + a.password : "";
     $("next-account").disabled = !a || recordedForIndex !== index;
-    if (!a) { $("current-username").value = ""; $("current-password").value = ""; }
+    if (!a) $("current-credential").value = "";
   }
   function renderResults() {
     $("batch-results-panel").classList.remove("hidden");
@@ -88,14 +83,13 @@
     $("batch-panel").classList.remove("hidden"); $("batch-results-panel").classList.add("hidden");
     renderCurrent(); setStatus("Đã nạp "+accounts.length+" tài khoản. Bạn có thể sao chép thông tin để đăng nhập thủ công.");
   });
-  $("copy-username").addEventListener("click",()=>{if(current())navigator.clipboard.writeText(current().username).then(()=>setStatus("Đã sao chép tài khoản."));});
-  $("copy-password").addEventListener("click",()=>{if(current())navigator.clipboard.writeText(current().password).then(()=>setStatus("Đã sao chép mật khẩu."));});
-  $("open-kientuong").addEventListener("click",()=>window.open("https://kientuong.lienquan.garena.vn/trang-chu","_blank","noopener"));
-  $("watch-status").addEventListener("click",()=>{
+  $("copy-credential").addEventListener("click",()=>{if(current())navigator.clipboard.writeText(current().username+"|"+current().password).then(()=>setStatus("Đã sao chép TK|MK vào cùng một ô."));});
+  $("open-kientuong").addEventListener("click",()=>{
     if(!current())return;
     armed=true; recordedForIndex=-1; $("next-account").disabled=true;
-    setStatus("Đang yêu cầu tiện ích đọc trạng thái trên tab Kiện Tướng. Đảm bảo bạn đã đăng nhập đúng tài khoản hiện tại.");
-    window.postMessage({type:"lq-request-account-status",source:"lq-account-page"},location.origin);
+    setStatus("Đang theo dõi trạng thái. Hãy đăng nhập thủ công trên tab Kiện Tướng; khi trạng thái xuất hiện, kết quả sẽ tự gửi về đây.");
+    window.open("https://kientuong.lienquan.garena.vn/trang-chu","_blank","noopener");
+    setTimeout(()=>window.postMessage({type:"lq-request-account-status",source:"lq-account-page"},location.origin),1200);
   });
   window.addEventListener("message",event=>{
     if(event.origin!==location.origin||event.source!==window||event.data?.source!=="lq-garena-extension")return;
