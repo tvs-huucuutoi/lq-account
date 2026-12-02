@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "LQ Account Tool - UID Bridge",
+  "version": "1.0.0",
+  "description": "Tự đọc UID hiển thị trên trang Cộng đồng Liên Quân và chuyển về LQ Account Tool.",
+  "permissions": [
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://congdong.lienquan.garena.vn/*",
+    "https://lq-account-tool.onrender.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://congdong.lienquan.garena.vn/*"
+      ],
+      "js": [
+        "community.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://lq-account-tool.onrender.com/garena-check*"
+      ],
+      "js": [
+        "tool-bridge.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
