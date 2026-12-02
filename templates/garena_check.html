@@ -95,6 +95,7 @@
       const m = line.match(/^([^|:]+)[|:]([^|]+)$/);
       if (m) accounts.push({label:m[1].trim(), uid:""});
     }
+    $("batch-accounts").value = "";
     if (!accounts.length) { alert("Không tìm thấy dòng tk|mk hoặc tk:mk hợp lệ."); return; }
     $("batch-panel").classList.remove("hidden");
     $("batch-results-panel").classList.add("hidden");
