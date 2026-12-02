@@ -23,6 +23,14 @@ chrome.runtime.onMessage.addListener((message) => {
     return;
   }
 
+  if (message.type === "LQ_LOGOUT_RESULT") {
+    chrome.tabs.query({ url: "https://lq-account-tool.onrender.com/garena-check*" }, (tabs) => {
+      for (const tab of tabs) {
+        if (tab.id) chrome.tabs.sendMessage(tab.id, message).catch(() => {});
+      }
+    });
+  }
+
   if (message.type === "LQ_REQUEST_UID") {
     chrome.tabs.query({ url: "https://congdong.lienquan.garena.vn/*" }, (tabs) => {
       for (const tab of tabs) {
