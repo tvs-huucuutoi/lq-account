@@ -1,0 +1,11 @@
+chrome.runtime.onMessage.addListener((message) => {
+  if (!message || message.type !== "LQ_FORWARD_UID") return;
+  const uid = String(message.uid || "");
+  if (!/^\\d{4,20}$/.test(uid)) return;
+
+  window.postMessage({
+    type: "lq-account-uid",
+    source: "lq-garena-extension",
+    uid
+  }, window.location.origin);
+});
