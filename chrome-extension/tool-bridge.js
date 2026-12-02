@@ -12,6 +12,7 @@ chrome.runtime.onMessage.addListener((message) => {
 
 window.addEventListener("message", (event) => {
   if (event.source !== window || event.origin !== window.location.origin) return;
-  if (event.data?.type !== "lq-request-uid" || event.data?.source !== "lq-account-page") return;
-  chrome.runtime.sendMessage({ type: "LQ_REQUEST_UID" });
+  if (event.data?.source !== "lq-account-page") return;
+  if (event.data?.type === "lq-request-uid") chrome.runtime.sendMessage({ type: "LQ_REQUEST_UID" });
+  if (event.data?.type === "lq-logout-current-account") chrome.runtime.sendMessage({ type: "LQ_LOGOUT_REQUEST" });
 });
