@@ -13,6 +13,16 @@ chrome.runtime.onMessage.addListener((message) => {
     return;
   }
 
+  if (message.type === "LQ_LOGOUT_REQUEST") {
+    chrome.tabs.query({ url: "https://congdong.lienquan.garena.vn/*" }, (tabs) => {
+      for (const tab of tabs) {
+        if (!tab.id) continue;
+        chrome.tabs.sendMessage(tab.id, { type: "LQ_LOGOUT_CURRENT_ACCOUNT" }).catch(() => {});
+      }
+    });
+    return;
+  }
+
   if (message.type === "LQ_REQUEST_UID") {
     chrome.tabs.query({ url: "https://congdong.lienquan.garena.vn/*" }, (tabs) => {
       for (const tab of tabs) {
