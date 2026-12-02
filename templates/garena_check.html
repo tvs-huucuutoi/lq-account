@@ -20,11 +20,11 @@
   <p id="batch-current" class="garena-profile-status" aria-live="polite">Chưa có tài khoản.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
     <button class="primary-button" id="open-community" type="button">MỞ / QUAY LẠI CỘNG ĐỒNG GARENA ↗</button>
-    <button class="secondary-button" id="copy-bookmarklet" type="button">SAO CHÉP MÃ LẤY UID</button>
+    <a class="secondary-button" href="https://github.com/tvs-huucuutoi/lq-account/tree/main/chrome-extension" target="_blank" rel="noopener">HƯỚNG DẪN CÀI TIỆN ÍCH CHROME ↗</a>
   </div>
   <label class="field-label" for="received-uid">UID nhận được tự động</label>
   <input class="text-input" id="received-uid" inputmode="numeric" maxlength="20" placeholder="UID sẽ tự điền khi bạn bấm Sao chép UID">
-  <p class="hint">Tạo bookmark một lần và bật nhận UID trên trang Cộng đồng. Mỗi tài khoản: đăng nhập/xác minh nếu cần → bấm Sao chép UID. Tool tự nhận UID, kiểm tra, lưu kết quả và chuyển sang tài khoản kế tiếp. Nút mở Cộng đồng sẽ dùng lại cùng một tab.</p>
+  <p class="hint">Sau khi cài tiện ích Chrome và mở trang này, UID sẽ được tiện ích tự đọc khi trang Cộng đồng hiển thị tài khoản đã đăng nhập. Tool tự kiểm tra và chuyển sang dòng tiếp theo. Khi Garena yêu cầu đổi tài khoản hoặc xác minh, bạn cần thao tác trên trang Garena.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     <button class="primary-button" id="confirm-uid" type="button">KIỂM TRA UID THỦ CÔNG</button>
     <button class="secondary-button" id="skip-account" type="button">BỎ QUA TÀI KHOẢN</button>
@@ -63,7 +63,6 @@
   let busy = false;
   let communityWindow = null;
   const communityOrigin = "https://congdong.lienquan.garena.vn";
-  const bookmarklet = "javascript:(()=>{const send=t=>{const m=String(t||'').match(/[0-9]{4,20}/);if(!m||!window.opener||window.opener.closed)return false;window.opener.postMessage({type:'lq-account-uid',uid:m[0]},'https://lq-account-tool.onrender.com');return true;};const el=document.querySelector('.header__user strong');if(el&&send(el.textContent)){alert('Đã gửi UID '+el.textContent.trim()+' về LQ Account Tool.');return;}if(window.__lqUidBridge){alert('Đang bật nhận UID. Hãy bấm Sao chép UID.');return;}window.__lqUidBridge=true;const clip=navigator.clipboard;if(clip&&clip.writeText){try{const original=clip.writeText.bind(clip);clip.writeText=function(t){send(t);return original(t);};}catch(e){}}document.addEventListener('copy',e=>{const t=e.clipboardData?.getData('text/plain')||window.getSelection()?.toString()||'';if(send(t)){alert('Đã gửi UID về LQ Account Tool.');return;}setTimeout(()=>{navigator.clipboard?.readText?.().then(send).catch(()=>{});},0);},true);alert('Đã bật nhận UID. Bây giờ bấm Sao chép UID trên trang.');})();";
   const status = (msg) => $("batch-status").textContent = msg;
   const current = () => accounts[index];
   function renderProgress() {
@@ -105,12 +104,8 @@
     if (communityWindow) { communityWindow.focus(); status("Đã mở hoặc quay lại tab Cộng đồng. Đăng nhập tài khoản rồi bấm Sao chép UID."); }
     else status("Trình duyệt chặn cửa sổ bật lên. Hãy cho phép popup cho trang LQ Account Tool rồi thử lại.");
   });
-  $("copy-bookmarklet").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(bookmarklet); status("Đã sao chép mã bookmarklet. Tạo bookmark mới và dán mã vào trường URL."); }
-    catch(e) { status("Trình duyệt chặn sao chép tự động. Mã bookmarklet: "+bookmarklet); }
-  });
   window.addEventListener("message", event => {
-    if (event.origin !== communityOrigin || event.source !== communityWindow || event.data?.type !== "lq-account-uid") return;
+    if (event.origin !== location.origin || event.source !== window || event.data?.type !== "lq-account-uid" || event.data?.source !== "lq-garena-extension") return;
     const uid = String(event.data.uid || "");
     if (!/^[0-9]{4,20}$/.test(uid)) return;
     if (!current()) { status("Đã nhận UID "+uid+" nhưng chưa có danh sách tài khoản. Hãy tạo danh sách trước."); return; }
