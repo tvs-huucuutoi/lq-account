@@ -6,7 +6,7 @@
     const element = document.querySelector(".header__user strong");
     if (!element) return;
     const text = (element.textContent || "").trim();
-    const match = text.match(/^\\d{4,20}$/);
+    const match = text.match(/^\d{4,20}$/);
     if (!match || (match[0] === lastUid && text === lastText)) return;
 
     lastUid = match[0];
