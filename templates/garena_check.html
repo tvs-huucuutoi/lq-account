@@ -117,6 +117,11 @@
     if (uid === lastCheckedUid) { status("UID "+uid+" đã được kiểm tra cho tài khoản trước. Hãy đổi sang tài khoản kế tiếp trên Garena rồi đợi UID mới."); return; }
     $("received-uid").value = uid; status("Đã tự nhận UID "+uid+". Đang tự động kiểm tra..."); $("confirm-uid").click();
   });
+  window.addEventListener("message", event => {
+    if (event.origin !== location.origin || event.source !== window || event.data?.type !== "lq-account-logout-result" || event.data?.source !== "lq-garena-extension") return;
+    if (event.data.success) status("Garena đã nhận lệnh đăng xuất. Bạn có thể đăng nhập tài khoản tiếp theo.");
+    else status("Không tìm thấy nút Đăng xuất tự động trên trang Garena. Hãy đăng xuất thủ công rồi đăng nhập tài khoản tiếp theo.");
+  });
   const params = new URLSearchParams(location.search);
   const queryUid = params.get("uid");
   if (queryUid && /^\d{4,20}$/.test(queryUid)) {
