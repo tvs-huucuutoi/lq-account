@@ -1,5 +1,11 @@
 chrome.runtime.onMessage.addListener((message) => {
   if (!message) return;
+  if (message.type === "LQ_REQUEST_UID") {
+    chrome.tabs.query({url:"https://congdong.lienquan.garena.vn/*"}, tabs => {
+      for (const tab of tabs) if (tab.id) chrome.tabs.sendMessage(tab.id, {type:"LQ_SCAN_UID"}).catch(() => {});
+    });
+    return;
+  }
   if (message.type === "LQ_UID_DETECTED") {
     const uid = String(message.uid || "");
     if (!/^[0-9]{4,20}$/.test(uid)) return;
