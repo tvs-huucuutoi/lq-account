@@ -1,110 +1,135 @@
 {% extends "base.html" %}
-{% block title %}Kiểm tra trạng thái tài khoản{% endblock %}
+{% block title %}Kiểm tra UID Liên Quân{% endblock %}
 {% block content %}
 <section class="hero compact-hero">
-  <div class="eyebrow"><span class="pulse"></span> KIỆN TƯỚNG / ACCOUNT STATUS</div>
-  <h1>Kiểm tra <span>trạng thái tài khoản.</span></h1>
-  <p class="hero-copy">Đăng nhập thủ công trên trang Kiện Tướng. Tiện ích Chrome đọc trạng thái hiển thị và lưu kết quả cho tài khoản đang chọn.</p>
+  <div class="eyebrow"><span class="pulse"></span> UID / BẢNG PHONG THẦN</div>
+  <h1>Kiểm tra <span>tài khoản bằng UID.</span></h1>
+  <p class="hero-copy">Lấy UID từ trang Cộng đồng sau khi bạn tự đăng nhập, hoặc nhập UID trực tiếp để tra cứu Bảng Phong Thần.</p>
 </section>
 
 <section class="panel" style="margin-bottom:18px">
-  <div class="panel-heading"><div><span class="step">01</span><h2>Danh sách tài khoản</h2></div><span class="live-tag">CHỈ XỬ LÝ TRONG PHIÊN TRÌNH DUYỆT</span></div>
-  <label class="field-label" for="batch-accounts">Mỗi dòng một tài khoản theo định dạng tk|mk hoặc tk:mk</label>
-  <textarea class="text-input" id="batch-accounts" rows="6" style="width:100%;resize:vertical" placeholder="taikhoan1|matkhau1&#10;taikhoan2|matkhau2"></textarea>
-  <button class="primary-button" id="batch-load" type="button">TẠO DANH SÁCH →</button>
-  <p class="hint">Thông tin chỉ được giữ tạm trong bộ nhớ của tab này để bạn xem/sao chép; không gửi mật khẩu lên máy chủ. Tool không tự điền hoặc tự gửi thông tin đăng nhập.</p>
+  <div class="panel-heading"><div><span class="step">01</span><h2>Thông tin tài khoản</h2></div><span class="live-tag">TRA CỨU BẰNG UID</span></div>
+  <label class="field-label" for="account-label">Nhãn tài khoản (tùy chọn, không nhập mật khẩu)</label>
+  <input class="text-input" id="account-label" placeholder="Ví dụ: acc01" style="width:100%;margin-bottom:12px">
+  <label class="field-label" for="uid-input">UID Liên Quân</label>
+  <input class="text-input" id="uid-input" inputmode="numeric" autocomplete="off" placeholder="Nhập UID gồm 4–20 chữ số" style="width:100%">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">
+    <button class="primary-button" id="check-uid" type="button">KIỂM TRA UID</button>
+    <button class="secondary-button" id="open-community" type="button">MỞ TRANG CỘNG ĐỒNG ↗</button>
+    <button class="secondary-button" id="read-uid" type="button">ĐỌC UID TỪ TAB ĐANG MỞ</button>
+  </div>
+  <p class="hint">Đăng nhập thủ công tại trang Cộng đồng. Tiện ích chỉ đọc UID đang hiển thị trong hồ sơ và chuyển về đây; không đọc mật khẩu, không tự đăng nhập hoặc tự đăng xuất.</p>
+  <div id="check-status" class="garena-profile-status" aria-live="polite">Sẵn sàng tra cứu.</div>
 </section>
 
-<section class="panel hidden" id="batch-panel" style="margin-bottom:18px">
-  <div class="panel-heading"><div><span class="step">02</span><h2>Tài khoản đang xử lý</h2></div><span class="result-count" id="batch-progress">0/0</span></div>
-  <p id="batch-current" class="garena-profile-status">Chưa có tài khoản.</p>
-  <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin:12px 0">
-    <div><label class="field-label" for="current-credential">Tài khoản | Mật khẩu</label><input class="text-input" id="current-credential" readonly></div>
-    <button class="secondary-button" id="copy-credential" type="button">SAO CHÉP TK|MK</button>
-  </div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
-    <button class="primary-button" id="open-kientuong" type="button">MỞ KIỆN TƯỚNG & THEO DÕI ↗</button>
-  </div>
-  <p class="hint">Bấm mở Kiện Tướng, tự dán TK|MK và đăng nhập. Tiện ích sẽ tự theo dõi thay đổi trên trang; khi trạng thái “Bị khóa” hoặc “Bình thường” xuất hiện, kết quả tự động gửi về đây và lưu lại. Không tự điền hoặc tự gửi thông tin đăng nhập. Sau đó bạn tự đăng xuất trước khi chuyển tài khoản.</p>
-  <div id="batch-status" class="garena-profile-status" aria-live="polite">Đang chờ thao tác.</div>
-  <button class="secondary-button" id="next-account" type="button" disabled>ĐÃ ĐĂNG XUẤT — CHUYỂN TÀI KHOẢN TIẾP THEO</button>
+<section class="panel hidden" id="uid-result-panel" style="margin-bottom:18px">
+  <div class="panel-heading"><div><span class="step">02</span><h2>Kết quả tra cứu</h2></div></div>
+  <div id="uid-result" class="garena-profile-status"></div>
+  <div id="uid-details" style="overflow-x:auto;margin-top:12px"></div>
+  <button class="secondary-button" id="save-result" type="button">LƯU KẾT QUẢ VÀO DANH SÁCH</button>
 </section>
 
-<section class="panel hidden" id="batch-results-panel">
-  <div class="panel-heading"><div><span class="step">03</span><h2>Kết quả kiểm tra</h2></div><span class="result-count" id="batch-result-count">0 kết quả</span></div>
-  <div id="batch-results" style="overflow-x:auto"></div>
-  <button class="primary-button" id="download-batch" type="button">TẢI KẾT QUẢ TXT ↓</button>
+<section class="panel hidden" id="uid-history-panel">
+  <div class="panel-heading"><div><span class="step">03</span><h2>Kết quả đã kiểm tra</h2></div><span class="result-count" id="uid-count">0 kết quả</span></div>
+  <div id="uid-history" style="overflow-x:auto"></div>
+  <button class="primary-button" id="download-uid" type="button">TẢI KẾT QUẢ TXT ↓</button>
 </section>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const accounts = [], results = [];
-  let index = 0, armed = false, recordedForIndex = -1;
-  const setStatus = msg => $("batch-status").textContent = msg;
-  const current = () => accounts[index];
-  function renderCurrent() {
-    $("batch-progress").textContent = Math.min(index + 1, accounts.length) + "/" + accounts.length;
-    const a = current();
-    $("batch-current").textContent = a ? "Tài khoản hiện tại: " + a.username : "Đã xử lý hết danh sách.";
-    $("current-credential").value = a ? a.username + "|" + a.password : "";
-    $("next-account").disabled = !a || recordedForIndex !== index;
-    if (!a) $("current-credential").value = "";
+  const csrfToken = {{ csrf_token|tojson }};
+  const history = [];
+  let lastResult = null;
+  let busy = false;
+  const status = message => $("check-status").textContent = message;
+
+  async function checkUid(uid) {
+    if (busy) return;
+    uid = String(uid || "").trim();
+    if (!/^\d{4,20}$/.test(uid)) { status("UID không hợp lệ. UID phải gồm 4–20 chữ số."); return; }
+    busy = true;
+    $("uid-input").value = uid;
+    status("Đang tra cứu UID " + uid + " trên Bảng Phong Thần...");
+    $("uid-result-panel").classList.remove("hidden");
+    $("uid-result").textContent = "Đang tải kết quả...";
+    $("uid-details").replaceChildren();
+    try {
+      const response = await fetch("/api/convictions-check", {
+        method: "POST",
+        headers: {"Content-Type":"application/json", "X-CSRF-Token":csrfToken},
+        body: JSON.stringify({uid})
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Tra cứu thất bại.");
+      const banned = data.status === "BANNED";
+      lastResult = {
+        label: $("account-label").value.trim() || uid,
+        uid,
+        status: banned ? "BỊ KHÓA" : "KHÔNG CÓ TRONG BẢNG",
+        rows: Array.isArray(data.rows) ? data.rows : []
+      };
+      $("uid-result").textContent = "UID: " + uid + " — " + lastResult.status;
+      if (lastResult.rows.length) {
+        const table = document.createElement("table");
+        table.innerHTML = "<thead><tr><th>Nhân vật</th><th>Máy chủ</th><th>Bắt đầu</th><th>Kết thúc</th><th>Lý do</th></tr></thead>";
+        const tbody = document.createElement("tbody");
+        lastResult.rows.forEach(row => {
+          const tr = document.createElement("tr");
+          [row.charName || "", row.zone || "", row.startDate || "", row.endDate || "", row.reasonId || row.note || ""].forEach(value => {
+            const td = document.createElement("td"); td.textContent = String(value); tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody); $("uid-details").appendChild(table);
+      }
+      status("Đã tra cứu xong UID " + uid + ".");
+    } catch (error) {
+      lastResult = null;
+      $("uid-result").textContent = error.message || "Không thể tra cứu UID.";
+      status("Tra cứu lỗi.");
+    } finally { busy = false; }
   }
-  function renderResults() {
-    $("batch-results-panel").classList.remove("hidden");
-    $("batch-result-count").textContent = results.length + " kết quả";
-    const table = document.createElement("table"); table.style.width = "100%";
-    table.innerHTML = "<thead><tr><th>STT</th><th>Tài khoản</th><th>Trạng thái</th></tr></thead>";
+
+  $("check-uid").addEventListener("click", () => checkUid($("uid-input").value));
+  $("uid-input").addEventListener("keydown", event => { if (event.key === "Enter") checkUid($("uid-input").value); });
+  $("open-community").addEventListener("click", () => {
+    window.open("https://congdong.lienquan.garena.vn/", "_blank", "noopener");
+    status("Đã mở trang Cộng đồng. Hãy tự đăng nhập, sau đó bấm Đọc UID từ tab đang mở.");
+  });
+  $("read-uid").addEventListener("click", () => {
+    status("Đang yêu cầu tiện ích đọc UID từ tab Cộng đồng...");
+    window.postMessage({type:"lq-request-uid",source:"lq-account-page"}, location.origin);
+  });
+  window.addEventListener("message", event => {
+    if (event.origin !== location.origin || event.source !== window || event.data?.source !== "lq-garena-extension") return;
+    if (event.data.type === "lq-account-uid") {
+      $("uid-input").value = event.data.uid;
+      status("Đã nhận UID " + event.data.uid + ". Đang tự động tra cứu...");
+      checkUid(event.data.uid);
+    }
+  });
+  $("save-result").addEventListener("click", () => {
+    if (!lastResult) return;
+    history.push(lastResult);
+    $("uid-history-panel").classList.remove("hidden");
+    $("uid-count").textContent = history.length + " kết quả";
+    const table = document.createElement("table");
+    table.innerHTML = "<thead><tr><th>STT</th><th>Nhãn</th><th>UID</th><th>Kết quả</th></tr></thead>";
     const tbody = document.createElement("tbody");
-    results.forEach((r,i) => {
+    history.forEach((item, index) => {
       const tr = document.createElement("tr");
-      [String(i+1),r.username,r.status].forEach(v => { const td=document.createElement("td"); td.textContent=v; tr.appendChild(td); });
+      [String(index+1), item.label, item.uid, item.status].forEach(value => {
+        const td = document.createElement("td"); td.textContent = value; tr.appendChild(td);
+      });
       tbody.appendChild(tr);
     });
-    table.appendChild(tbody); $("batch-results").replaceChildren(table);
-  }
-  function recordStatus(value) {
-    if (!armed || !current() || recordedForIndex === index) return;
-    if (value !== "BỊ KHÓA" && value !== "BÌNH THƯỜNG") return;
-    armed = false; recordedForIndex = index;
-    results.push({username:current().username,status:value});
-    renderResults(); renderCurrent();
-    setStatus("Đã ghi nhận " + value + " cho " + current().username + ". Hãy tự đăng xuất, sau đó bấm chuyển tài khoản tiếp theo.");
-  }
-  $("batch-load").addEventListener("click", () => {
-    const lines=$("batch-accounts").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-    accounts.length=0; results.length=0; index=0; armed=false; recordedForIndex=-1;
-    for(const line of lines) {
-      const m=line.match(/^([^|:]+)[|:]([\s\S]+)$/);
-      if(m) accounts.push({username:m[1].trim(),password:m[2].trim()});
-    }
-    $("batch-accounts").value="";
-    if(!accounts.length){alert("Không tìm thấy dòng tk|mk hợp lệ.");return;}
-    $("batch-panel").classList.remove("hidden"); $("batch-results-panel").classList.add("hidden");
-    renderCurrent(); setStatus("Đã nạp "+accounts.length+" tài khoản. Bạn có thể sao chép thông tin để đăng nhập thủ công.");
+    table.appendChild(tbody); $("uid-history").replaceChildren(table);
+    status("Đã lưu kết quả vào danh sách.");
   });
-  $("copy-credential").addEventListener("click",()=>{if(current())navigator.clipboard.writeText(current().username+"|"+current().password).then(()=>setStatus("Đã sao chép TK|MK vào cùng một ô."));});
-  $("open-kientuong").addEventListener("click",()=>{
-    if(!current())return;
-    armed=true; recordedForIndex=-1; $("next-account").disabled=true;
-    setStatus("Đang theo dõi trạng thái. Hãy đăng nhập thủ công trên tab Kiện Tướng; khi trạng thái xuất hiện, kết quả sẽ tự gửi về đây.");
-    window.open("https://kientuong.lienquan.garena.vn/trang-chu","_blank","noopener");
-    setTimeout(()=>window.postMessage({type:"lq-request-account-status",source:"lq-account-page"},location.origin),1200);
-  });
-  window.addEventListener("message",event=>{
-    if(event.origin!==location.origin||event.source!==window||event.data?.source!=="lq-garena-extension")return;
-    if(event.data.type==="lq-account-status") recordStatus(event.data.status);
-  });
-  $("next-account").addEventListener("click",()=>{
-    if(recordedForIndex!==index)return;
-    index++; armed=false; recordedForIndex=-1; renderCurrent();
-    if(current())setStatus("Đã chuyển sang tài khoản tiếp theo. Hãy đăng nhập thủ công rồi bấm Đọc trạng thái tài khoản.");
-    else setStatus("Hoàn tất "+results.length+"/"+accounts.length+" tài khoản. Bạn có thể tải TXT.");
-  });
-  $("download-batch").addEventListener("click",()=>{
-    const lines=results.map(r=>r.username+"----"+r.status);
-    const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/plain;charset=utf-8"});
-    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ket-qua-kien-tuong.txt";a.click();URL.revokeObjectURL(a.href);
+  $("download-uid").addEventListener("click", () => {
+    const lines = history.map(item => item.label + "----" + item.uid + "----" + item.status);
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], {type:"text/plain;charset=utf-8"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ket-qua-check-uid.txt"; a.click(); URL.revokeObjectURL(a.href);
   });
 })();
 </script>
