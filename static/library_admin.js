@@ -91,13 +91,17 @@
     );
   }
 
-  function renderAccounts() {
-    if (!listNode) return;
+  function getVisibleAccounts() {
     const needle = (filterInput?.value || "").trim().toLocaleLowerCase();
-    const visible = needle ? accountRows.filter(row =>
+    return needle ? accountRows.filter(row =>
       row.account.toLocaleLowerCase().includes(needle) ||
       skinText(row.skins).toLocaleLowerCase().includes(needle)
     ) : accountRows;
+  }
+
+  function renderAccounts() {
+    if (!listNode) return;
+    const visible = getVisibleAccounts();
     listNode.replaceChildren();
     if (!visible.length) {
       const empty = document.createElement("div");
@@ -178,8 +182,19 @@
     if (refreshList) refreshList.addEventListener("click", loadAccounts);
     if (filterInput) filterInput.addEventListener("input", renderAccounts);
     if (downloadList) downloadList.addEventListener("click", () => {
-      if (!accountRows.length) return;
-      const lines = accountRows.map(row => row.account + "\t" + skinText(row.skins));
+      // Export only rows currently visible after the search/filter, as TK|MK pairs.
+      const visible = getVisibleAccounts();
+      if (!visible.length) {
+        listStatus.textContent = "Không có tài khoản phù hợp để xuất.";
+        return;
+      }
+      const lines = visible
+        .map(row => String(row.account || "").trim())
+        .filter(account => /^[^|\\s]+\\|[^|\\s]+$/.test(account));
+      if (!lines.length) {
+        listStatus.textContent = "Không có cặp TK|MK hợp lệ để xuất.";
+        return;
+      }
       const blob = new Blob(["\uFEFF" + lines.join("\n") + "\n"], {type:"text/plain;charset=utf-8"});
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
